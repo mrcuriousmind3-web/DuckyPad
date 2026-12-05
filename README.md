@@ -36,7 +36,6 @@ DuckStation accepts keyboard input and lets you bind a keyboard key to each emul
 | PlayStation control | Key sent by DuckyPad |
 | --- | --- |
 | Left stick | W / A / S / D |
-| Right stick | I / J / K / L |
 | Right stick | T / F / G / H |
 | D-pad | Arrow keys |
 | Cross | K |
@@ -57,6 +56,7 @@ The default PC profile sends keyboard keys:
 | DuckyPad control | Key |
 | --- | --- |
 | Left stick | W / A / S / D |
+| Right stick | I / J / K / L |
 | D-pad | Arrow keys |
 | A / B / X / Y | Space / E / Q / R |
 | L1 / R1 | Left Shift / Left Ctrl |
