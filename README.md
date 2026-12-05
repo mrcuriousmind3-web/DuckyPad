@@ -14,7 +14,7 @@ DuckyPad is a free, open-source local-network controller. The Windows companion 
 - iPad Wide landscape layout anchors the D-pad and left stick on the left, action buttons and right stick on the right, and shoulders at the top corners
 - Classic / retro touch layout enlarges the D-pad and face buttons and hides the right stick
 - Responsive phone interface with multi-touch and landscape support
-- Same-Wi-Fi pairing with a six-digit PIN
+- Wi-Fi pairing or wired USB tethering mode on Android, with a six-digit PIN
 - Self-contained Windows x64 EXE with a custom duck icon; no separate .NET runtime install
 - Free iPhone/iPad Home Screen web app through Safari, with a dedicated icon and standalone display
 - Native Android APK with a matching DuckyPad launcher icon, a fully native controller surface, and direct WebSocket input (no WebView)
@@ -29,10 +29,11 @@ Get the latest **DuckyPad.exe** from the [Releases page](https://github.com/mrcu
 1. Run **DuckyPad.exe** on Windows 10 or 11.
 2. On first launch, DuckyPad checks for its virtual controller driver. If it is missing, click **Install / retry driver** and approve the Windows administrator prompt. The official driver setup is bundled inside the DuckyPad EXE; you do not need to download another file.
 3. After driver setup finishes, DuckyPad automatically retries and reports **Virtual Xbox 360 controller ready**. A restart may be required by Windows after the driver installation.
-4. Connect your phone and PC to the same Wi-Fi network.
-5. Open one of the local addresses displayed in the desktop app on your phone.
-6. Enter the six-digit PIN shown in the desktop app.
-7. In Windows, you can verify the new device with **Test gamepad** (opens the Windows Game Controllers panel).
+4. Choose one connection mode in the Android app:
+   - **Wi-Fi:** connect both devices to the same Wi-Fi network and use the Windows app's **Wi-Fi** address.
+   - **USB cable:** connect the phone with a data-capable USB cable, enable **USB tethering** in Android's Hotspot & tethering settings, and use the **USB tethering** address shown in the Windows app. Windows should detect the phone as a USB/RNDIS Ethernet adapter. The Windows address list refreshes automatically.
+5. Enter the matching PC address and six-digit PIN in the Android app.
+6. In Windows, you can verify the new device with **Test gamepad** (opens the Windows Game Controllers panel).
 
 The app runs as a normal user. Only the driver installer requests administrator approval, because Windows requires elevation to add a virtual controller driver. The driver is a system component and may remain installed if you later delete DuckyPad.exe.
 
@@ -60,9 +61,14 @@ DuckyPad can be installed on iPhone or iPad without paying for an App Store deve
 
 The DuckyPad icon appears on the Home Screen and launches the controller in a standalone window. This is an installable web app, not a separately signed IPA; it still connects to the Windows PC over your local Wi-Fi. Apple's guide: https://support.apple.com/guide/ipad/ipad8f1f7a29/27/ipados/27
 
-## Android APK
+## Android APK — Wi-Fi and USB cable modes
 
-Download the free [DuckyPad Android APK](https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/android-latest/DuckyPad-Android.apk). The Android app is a native Kotlin interface: it does not open a browser or render the controller in a WebView. Enter the Windows companion's local address and six-digit PIN, then connect directly to its WebSocket server on the same Wi-Fi. The controller opens in landscape with native multi-touch buttons and analog sticks. Android may ask you to allow installation from your browser or file manager.
+Download the free [DuckyPad Android APK](https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/android-latest/DuckyPad-Android.apk). The Android app is fully native Kotlin: it does not open a browser or render the controller in a WebView. It offers two connection modes:
+
+- **Wi-Fi:** keep the phone and PC on the same Wi-Fi and enter the PC's Wi-Fi address.
+- **USB cable:** use a data-capable USB cable, enable **USB tethering** on Android (Settings → Hotspot & tethering → USB tethering; exact wording varies by device), and enter the **USB tethering** / RNDIS address listed in the Windows companion. This is a direct wired network link over USB tethering, not ADB and not a raw USB HID connection. No Android platform-tools install is needed.
+
+Both modes use the same local WebSocket controller protocol and six-digit PIN. USB tethering can avoid Wi-Fi interference and may reduce network jitter, but it cannot guarantee a particular end-to-end input latency. The Windows companion still creates the virtual Xbox controller. Android may ask you to allow installation from your browser or file manager.
 
 ## iPad layout
 
