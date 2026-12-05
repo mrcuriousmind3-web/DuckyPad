@@ -172,7 +172,7 @@ class MainActivity : Activity() {
         val addressInput = EditText(this).apply {
             setSingleLine(true)
             hint = "PC Wi-Fi address  •  192.168.1.2:47821"
-            setText(prefs.getString("address_$connectionMode", prefs.getString("address", "")))
+            setText(prefs.getString("address_$connectionMode", if (connectionMode == "wifi") prefs.getString("address", "") else ""))
             inputType = android.text.InputType.TYPE_CLASS_TEXT or
                 android.text.InputType.TYPE_TEXT_VARIATION_URI
             imeOptions = EditorInfo.IME_ACTION_NEXT
@@ -205,7 +205,7 @@ class MainActivity : Activity() {
             prefs.edit().putString("connectionMode", connectionMode).apply()
             addressInput.setText(prefs.getString(
                 "address_$connectionMode",
-                prefs.getString("address", "")
+                if (connectionMode == "wifi") prefs.getString("address", "") else ""
             ))
             addressInput.hint = if (connectionMode == "usb")
                 "USB tether PC address  •  192.168.42.x:47821"
