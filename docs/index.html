@@ -177,6 +177,7 @@
           <article class="feature"><div class="feature-icon">🦆</div><h3>DuckStation gamepad</h3><p>Shows up as an Xbox 360 / XInput controller. Use DuckStation's Automatic Mapping — no keyboard binds.</p></article>
           <article class="feature"><div class="feature-icon">⚡</div><h3>One bundled EXE</h3><p>Self-contained Windows app with the official virtual-controller setup embedded. No separate .NET install or driver download.</p></article>
           <article class="feature"><div class="feature-icon">🔒</div><h3>Local by design</h3><p>Control traffic stays on your home network. No account or cloud relay is part of the setup.</p></article>
+          <article class="feature"><div class="feature-icon">📱</div><h3>iPad Wide layout</h3><p>Landscape-first iPad layout with thumb-zone controls on opposite sides and shoulder buttons at the top.</p></article>
           <article class="feature"><div class="feature-icon">🕹️</div><h3>Classic layout</h3><p>Enlarge the D-pad and action buttons for retro games, and hide the right stick for a simpler layout.</p></article>
         </div>
       </div>
@@ -238,10 +239,11 @@
           <h2>Before you quack off.</h2>
         </div>
         <div class="faq">
-          <details><summary>Does the phone need an app installed?</summary><p>No. Open the local address shown by the DuckyPad Windows app in your phone's browser.</p></details>
+          <details><summary>Does the phone need an app installed?</summary><p>No. Open the local address shown by the DuckyPad Windows app in your phone's browser. iPads automatically get the iPad Wide layout in landscape, with controls anchored to both thumb zones.</p></details>
           <details><summary>Does it work with every PC game?</summary><p>DuckyPad appears as an Xbox 360 / XInput controller. It works with games that support XInput. Some very old games that only support legacy DirectInput devices may not recognize it.</p></details>
           <details><summary>Does it work with DuckStation?</summary><p>Yes. Enable DuckStation's XInput source, set Port 1 to Analog Controller (DualShock), and use Automatic Mapping to select the Xbox 360 / XInput controller. No key-by-key setup is required.</p></details>
           <details><summary>Why can't I use this public website as the controller?</summary><p>The phone controller must connect to the PC app running on your own network. The public site is the project home and download page; the private controller page is served by your PC companion.</p></details>
+          <details><summary>Can DuckyPad guarantee 0.3 ms latency?</summary><p>No fixed end-to-end latency can be guaranteed over Wi-Fi and a browser. The controller sends meaningful stick updates immediately, disables TCP Nagle buffering, and shows a rolling WebSocket RTT reading. This is the phone-to-PC-to-phone network round trip, not total input-to-game latency.</p></details>
           <details><summary>Why does it ask to install a driver?</summary><p>Windows requires a system driver to create a virtual gamepad. DuckyPad bundles the official ViGEmBus 1.22.0 installer in its EXE and launches it only after you approve the administrator prompt. The upstream driver is retired, so future Windows compatibility is not guaranteed.</p></details>
           <details><summary>Is it really free?</summary><p>Yes. DuckyPad is open source under the MIT license. There is no subscription or paid feature.</p></details>
           <details><summary>Is it safe to open the port to the internet?</summary><p>No. Keep the app on a trusted private Wi-Fi network and do not expose or forward its local port to the public internet.</p></details>
