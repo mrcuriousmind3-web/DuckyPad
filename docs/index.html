@@ -178,7 +178,7 @@
         <div class="section-head">
           <div class="eyebrow">Made for the couch</div>
           <h2>Everything you need. Nothing you don't.</h2>
-          <p>A touch-first controller that runs in your phone browser and talks directly to the DuckyPad app on your PC.</p>
+          <p>A touch-first controller for iPhone, iPad and Android that talks directly to the DuckyPad Windows app over your local Wi-Fi.</p>
         </div>
         <div class="features">
           <article class="feature"><div class="feature-icon">🕹️</div><h3>Real analog controls</h3><p>True left and right stick axes, responsive D-pad, face buttons, bumpers, triggers, Start and Select.</p></article>
@@ -204,7 +204,7 @@
             <h3>Connect your phone</h3>
             <div class="steps">
               <div class="step"><div class="num">1</div><div><strong>Run DuckyPad on your PC</strong><p>Download the EXE, open it, and allow it through Windows Firewall on your private network if prompted.</p></div></div>
-              <div class="step"><div class="num">2</div><div><strong>Open the local address</strong><p>Connect both devices to the same Wi-Fi, then type the address shown in the desktop app into your phone browser.</p></div></div>
+              <div class="step"><div class="num">2</div><div><strong>Open the local address</strong><p>Connect both devices to the same Wi-Fi, then enter the address shown in the desktop app in Safari on iPhone/iPad or in the native DuckyPad Android app.</p></div></div>
               <div class="step"><div class="num">3</div><div><strong>Pair and play</strong><p>Enter the six-digit PIN from your PC. Keep the game window focused and tap the controller.</p></div></div>
             </div>
           </article>
@@ -246,7 +246,7 @@
             <div class="steps">
               <div class="step"><div class="num">1</div><div><strong>Download DuckyPad-Android.apk</strong><p>Install the APK from the release link. Android may ask you to allow installs from your browser.</p></div></div>
               <div class="step"><div class="num">2</div><div><strong>Enter the PC's local IP address</strong><p>Find it in the DuckyPad Windows companion. Keep both devices on the same Wi‑Fi.</p></div></div>
-              <div class="step"><div class="num">3</div><div><strong>Pair and play</strong><p>Enter the six-digit PIN on the controller page. The Android app uses the DuckyPad duck launcher icon.</p></div></div>
+              <div class="step"><div class="num">3</div><div><strong>Pair and play</strong><p>Enter the six-digit PIN in the native Android app. It draws its own responsive controller and sends inputs directly to the Windows companion—no WebView or browser.</p></div></div>
             </div>
             <div class="actions">
               <a class="btn primary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/android-latest/DuckyPad-Android.apk">↓ Download Android APK</a>
@@ -263,7 +263,7 @@
           <div>
             <div class="eyebrow">Bring home the duck</div>
             <h2>Let's get you playing.</h2>
-            <p>Download one EXE. The official virtual-controller driver installer is bundled and offered on first launch; approve its one-time Windows prompt, then pair your phone.</p>
+            <p>Download one EXE. The official virtual-controller driver installer is bundled and offered on first launch; approve its one-time Windows prompt, then pair an iPhone/iPad web app or native Android app.</p>
           </div>
           <div class="download-actions">
             <a class="btn primary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/latest/DuckyPad.exe">↓ DuckyPad.exe</a>
@@ -281,11 +281,11 @@
           <h2>Before you quack off.</h2>
         </div>
         <div class="faq">
-          <details><summary>Does the phone need an app installed?</summary><p>No. Open the local address shown by the DuckyPad Windows app in your phone's browser. iPads automatically get the iPad Wide layout in landscape, with controls anchored to both thumb zones.</p></details>
+          <details><summary>Does the phone need an app installed?</summary><p>iPhone and iPad can use the free Safari Home Screen web app. Android has a native APK with a separately drawn landscape controller, so it does not use a browser page or WebView.</p></details>
           <details><summary>Does it work with every PC game?</summary><p>DuckyPad appears as an Xbox 360 / XInput controller. It works with games that support XInput. Some very old games that only support legacy DirectInput devices may not recognize it.</p></details>
           <details><summary>Does it work with DuckStation?</summary><p>Yes. Enable DuckStation's XInput source, set Port 1 to Analog Controller (DualShock), and use Automatic Mapping to select the Xbox 360 / XInput controller. No key-by-key setup is required.</p></details>
           <details><summary>Why can't I use this public website as the controller?</summary><p>The phone controller must connect to the PC app running on your own network. The public site is the project home and download page; the private controller page is served by your PC companion.</p></details>
-          <details><summary>Can DuckyPad guarantee 0.3 ms latency?</summary><p>No fixed end-to-end latency can be guaranteed over Wi-Fi and a browser. The controller sends meaningful stick updates immediately, disables TCP Nagle buffering, and shows a rolling WebSocket RTT reading. This is the phone-to-PC-to-phone network round trip, not total input-to-game latency.</p></details>
+          <details><summary>Can DuckyPad guarantee 0.3 ms latency?</summary><p>No fixed end-to-end latency can be guaranteed. Wi-Fi, mobile OS scheduling, PC processing and a game's input polling all contribute. DuckyPad reports network round-trip time; that is not total input-to-game latency.</p></details>
           <details><summary>Why does it ask to install a driver?</summary><p>Windows requires a system driver to create a virtual gamepad. DuckyPad bundles the official ViGEmBus 1.22.0 installer in its EXE and launches it only after you approve the administrator prompt. The upstream driver is retired, so future Windows compatibility is not guaranteed.</p></details>
           <details><summary>Is it really free?</summary><p>Yes. DuckyPad is open source under the MIT license. There is no subscription or paid feature.</p></details>
           <details><summary>Is it safe to open the port to the internet?</summary><p>No. Keep the app on a trusted private Wi-Fi network and do not expose or forward its local port to the public internet.</p></details>
