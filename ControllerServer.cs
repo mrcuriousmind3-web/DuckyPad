@@ -33,6 +33,8 @@ internal sealed class ControllerServer
         {
             ["stickUp"] = 0x57, ["stickDown"] = 0x53,
             ["stickLeft"] = 0x41, ["stickRight"] = 0x44,
+            ["rightStickUp"] = 0x49, ["rightStickDown"] = 0x4B,
+            ["rightStickLeft"] = 0x4A, ["rightStickRight"] = 0x4C,
             ["dpadUp"] = 0x26, ["dpadDown"] = 0x28,
             ["dpadLeft"] = 0x25, ["dpadRight"] = 0x27,
             ["a"] = 0x20, ["b"] = 0x45, ["x"] = 0x51, ["y"] = 0x52,
@@ -49,6 +51,8 @@ internal sealed class ControllerServer
         {
             ["stickUp"] = 0x57, ["stickDown"] = 0x53,
             ["stickLeft"] = 0x41, ["stickRight"] = 0x44,
+            ["rightStickUp"] = 0x54, ["rightStickDown"] = 0x47,
+            ["rightStickLeft"] = 0x46, ["rightStickRight"] = 0x48,
             ["dpadUp"] = 0x26, ["dpadDown"] = 0x28,
             ["dpadLeft"] = 0x25, ["dpadRight"] = 0x27,
             ["a"] = 0x4B,       // Cross

@@ -84,6 +84,8 @@
       box-shadow: inset 0 8px 20px rgba(0,0,0,.24), 0 9px 18px rgba(0,0,0,.16);
       touch-action: none;
     }
+    .stick.secondary-stick { width: min(31vw, 120px); height: min(31vw, 120px); max-width: 120px; max-height: 120px; }
+    .secondary-stick-wrap { display: flex; flex-direction: column; align-items: center; padding: 0 0 15px; }
     .stick::before, .stick::after { content: ""; position: absolute; background: rgba(173, 194, 226, .12); }
     .stick::before { width: 1px; height: 76%; top: 12%; left: 50%; }
     .stick::after { height: 1px; width: 76%; left: 12%; top: 50%; }
@@ -211,6 +213,12 @@
                 <div class="face-caption">ACTION BUTTONS</div>
               </div>
             </div>
+            <div class="secondary-stick-wrap">
+              <div class="stick secondary-stick" id="rightStick" aria-label="Right virtual stick">
+                <div class="knob" id="rightStickKnob"></div>
+              </div>
+              <div class="stick-label">RIGHT STICK</div>
+            </div>
             <div class="utilities">
               <button class="utility" data-control="l3">L3 <span>STICK</span></button>
               <button class="utility" data-control="r3">R3 <span>STICK</span></button>
@@ -237,14 +245,25 @@
     const liveText = document.getElementById('liveText');
     const profileDescription = document.getElementById('profileDescription');
     const hintbar = document.getElementById('hintbar');
-    const leftStick = document.getElementById('leftStick');
-    const stickKnob = document.getElementById('stickKnob');
+    const sticks = {
+      left: {
+        element: document.getElementById('leftStick'),
+        knob: document.getElementById('stickKnob'),
+        controls: new Set(),
+        prefix: 'stick'
+      },
+      right: {
+        element: document.getElementById('rightStick'),
+        knob: document.getElementById('rightStickKnob'),
+        controls: new Set(),
+        prefix: 'rightStick'
+      }
+    };
 
     let socket = null;
     let paired = false;
     let profile = 'pc';
     const activeControls = new Set();
-    const stickControls = new Set();
 
     function setStatus(connected, text) {
       livePill.classList.toggle('connected', connected);
@@ -302,8 +321,10 @@
       socket.addEventListener('close', () => {
         paired = false;
         activeControls.clear();
-        stickControls.clear();
-        stickKnob.style.transform = 'translate(0px, 0px)';
+        for (const stick of Object.values(sticks)) {
+          stick.controls.clear();
+          stick.knob.style.transform = 'translate(0px, 0px)';
+        }
         controller.classList.remove('visible');
         pairScreen.style.display = 'block';
         setStatus(false, 'Disconnected');
@@ -362,8 +383,8 @@
       button.addEventListener('contextmenu', event => event.preventDefault());
     });
 
-    function updateStick(event) {
-      const rect = leftStick.getBoundingClientRect();
+    function updateStick(stick, event) {
+      const rect = stick.element.getBoundingClientRect();
       const centerX = rect.left + rect.width / 2;
       const centerY = rect.top + rect.height / 2;
       const radius = rect.width * .34;
@@ -371,45 +392,52 @@
       let dy = (event.clientY - centerY) / radius;
       const magnitude = Math.hypot(dx, dy);
       if (magnitude > 1) { dx /= magnitude; dy /= magnitude; }
-      stickKnob.style.transform = 'translate(' + (dx * radius * .66) + 'px, ' + (dy * radius * .66) + 'px)';
+      stick.knob.style.transform = 'translate(' + (dx * radius * .66) + 'px, ' + (dy * radius * .66) + 'px)';
 
       const next = new Set();
-      if (Math.abs(dx) > .28) next.add(dx < 0 ? 'stickLeft' : 'stickRight');
-      if (Math.abs(dy) > .28) next.add(dy < 0 ? 'stickUp' : 'stickDown');
-      for (const control of stickControls) if (!next.has(control)) press(control, false);
-      for (const control of next) if (!stickControls.has(control)) press(control, true);
-      stickControls.clear();
-      next.forEach(control => stickControls.add(control));
+      if (Math.abs(dx) > .28) next.add(dx < 0 ? stick.prefix + 'Left' : stick.prefix + 'Right');
+      if (Math.abs(dy) > .28) next.add(dy < 0 ? stick.prefix + 'Up' : stick.prefix + 'Down');
+      for (const control of stick.controls) if (!next.has(control)) press(control, false);
+      for (const control of next) if (!stick.controls.has(control)) press(control, true);
+      stick.controls.clear();
+      next.forEach(control => stick.controls.add(control));
     }
 
-    function resetStick(event) {
+    function resetStick(stick, event) {
       if (event) event.preventDefault();
-      for (const control of stickControls) press(control, false);
-      stickControls.clear();
-      stickKnob.style.transform = 'translate(0px, 0px)';
+      for (const control of stick.controls) press(control, false);
+      stick.controls.clear();
+      stick.knob.style.transform = 'translate(0px, 0px)';
     }
 
-    leftStick.addEventListener('pointerdown', event => {
-      event.preventDefault();
-      try { leftStick.setPointerCapture(event.pointerId); } catch (_) {}
-      updateStick(event);
-    });
-    leftStick.addEventListener('pointermove', event => {
-      if (leftStick.hasPointerCapture && leftStick.hasPointerCapture(event.pointerId)) updateStick(event);
-    });
-    leftStick.addEventListener('pointerup', resetStick);
-    leftStick.addEventListener('pointercancel', resetStick);
-    leftStick.addEventListener('lostpointercapture', resetStick);
-    leftStick.addEventListener('contextmenu', event => event.preventDefault());
+    function attachStick(stick) {
+      const element = stick.element;
+      element.addEventListener('pointerdown', event => {
+        event.preventDefault();
+        try { element.setPointerCapture(event.pointerId); } catch (_) {}
+        updateStick(stick, event);
+      });
+      element.addEventListener('pointermove', event => {
+        if (element.hasPointerCapture && element.hasPointerCapture(event.pointerId))
+          updateStick(stick, event);
+      });
+      element.addEventListener('pointerup', event => resetStick(stick, event));
+      element.addEventListener('pointercancel', event => resetStick(stick, event));
+      element.addEventListener('lostpointercapture', () => resetStick(stick));
+      element.addEventListener('contextmenu', event => event.preventDefault());
+    }
+
+    Object.values(sticks).forEach(attachStick);
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         releaseAll();
-        resetStick();
+        for (const stick of Object.values(sticks)) resetStick(stick);
       }
     });
     window.addEventListener('pagehide', () => {
       releaseAll();
+      for (const stick of Object.values(sticks)) resetStick(stick);
       if (socket) socket.close();
     });
     window.setInterval(() => {

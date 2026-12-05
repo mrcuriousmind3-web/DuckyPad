@@ -8,7 +8,7 @@ DuckyPad is a free, open-source local-network companion: the Windows app hosts a
 
 ## Features
 
-- Phone-friendly gamepad layout with a virtual stick, D-pad, face buttons, bumpers, triggers, Start, and Select
+- Phone-friendly gamepad layout with dual virtual sticks, D-pad, face buttons, bumpers, triggers, Start, and Select
 - Connects over your existing Wi-Fi network using a short pairing PIN
 - Separate PC Games and DuckStation keyboard profiles
 - Self-contained Windows x64 companion build; no separate .NET runtime install required
@@ -36,6 +36,8 @@ DuckStation accepts keyboard input and lets you bind a keyboard key to each emul
 | PlayStation control | Key sent by DuckyPad |
 | --- | --- |
 | Left stick | W / A / S / D |
+| Right stick | I / J / K / L |
+| Right stick | T / F / G / H |
 | D-pad | Arrow keys |
 | Cross | K |
 | Circle | L |
@@ -46,7 +48,7 @@ DuckStation accepts keyboard input and lets you bind a keyboard key to each emul
 | Start / Select | Enter / Backspace |
 | L3 / R3 | 2 / 4 |
 
-In DuckStation, open **Settings → Controllers**, select the controller type you use, and bind each control to the matching key above. Choose the **DuckStation** profile in the phone page. The key labels above are the keys DuckyPad sends; the DuckStation bindings are configured inside DuckStation.
+In DuckStation, open **Settings → Controllers**, select the controller type you use, and bind each control to the matching key above. Choose the **DuckStation** profile in the phone page. These keys match DuckStation's documented default keyboard bindings. The key labels above are the keys DuckyPad sends; DuckStation's bindings can be changed inside Settings → Controllers. Both on-screen sticks send digital direction keys, not analog axis values.
 
 ## PC Games profile
 
@@ -62,7 +64,7 @@ The default PC profile sends keyboard keys:
 | Start / Select | Enter / Escape |
 | L3 / R3 | V / B |
 
-These are keyboard inputs, not a virtual Xbox controller. Games that accept keyboard input can use this profile (and you can bind these keys in a game's own settings). **Games that require an XInput/DirectInput gamepad and do not accept keyboard input are not supported by this first release.** A virtual-gamepad driver would be needed for that compatibility; DuckyPad does not silently install one.
+Both sticks send digital up/down/left/right key presses; they do not report analog stick positions. These are keyboard inputs, not a virtual Xbox controller. Games that accept keyboard input can use this profile (and you can bind these keys in a game's own settings). **Games that require an XInput/DirectInput gamepad and do not accept keyboard input are not supported by this first release.** A virtual-gamepad driver would be needed for that compatibility; DuckyPad does not silently install one.
 
 ## How it works
 
