@@ -201,12 +201,14 @@ internal sealed class HostForm : Form
         _phoneStatus = MakeLabel(
             "●  Waiting for your phone…",
             30, 382, 840, 28, 12F, Color.FromArgb(255, 214, 83));
+        _phoneStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         Controls.Add(_phoneStatus);
 
         _deviceStatus = MakeLabel(
             _controller.GamepadStatus,
             30, 414, 840, 28, 11F,
             _controller.IsGamepadReady ? Color.FromArgb(114, 230, 164) : Color.FromArgb(255, 181, 112));
+        _deviceStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         Controls.Add(_deviceStatus);
 
         Controls.Add(MakeLabel(
@@ -216,16 +218,19 @@ internal sealed class HostForm : Form
         _driverButton = MakeButton(
             _controller.IsGamepadReady ? "Controller ready" : "Install / retry driver",
             25, 590, 188, 38, true);
+        _driverButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         _driverButton.Enabled = !_controller.IsGamepadReady;
         _driverButton.Click += (_, _) => StartDriverInstaller();
         Controls.Add(_driverButton);
 
         var openButton = MakeButton("Open controller here", 225, 590, 176, 38, false);
+        openButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         openButton.Click += (_, _) =>
             Process.Start(new ProcessStartInfo($"http://127.0.0.1:{port}") { UseShellExecute = true });
         Controls.Add(openButton);
 
         var testButton = MakeButton("Test gamepad", 413, 590, 130, 38, false);
+        testButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         testButton.Click += (_, _) =>
             Process.Start(new ProcessStartInfo("joy.cpl") { UseShellExecute = true });
         Controls.Add(testButton);
