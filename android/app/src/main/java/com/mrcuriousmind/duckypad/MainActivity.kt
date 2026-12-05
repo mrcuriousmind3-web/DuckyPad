@@ -1,274 +1,392 @@
 package com.mrcuriousmind.duckypad
 
 import android.app.Activity
-import android.content.res.ColorStateList
+import android.content.Context
+import android.content.pm.ActivityInfo
 import android.graphics.Color
-import android.os.Build
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.view.WindowManager
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebSettings
-import android.webkit.WebView
-import android.webkit.WebViewClient
+import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
 
 class MainActivity : Activity() {
-    private var controllerWebView: WebView? = null
-    private lateinit var addressInput: EditText
+    private val background = Color.rgb(10, 16, 29)
+    private val card = Color.rgb(20, 31, 51)
+    private val yellow = Color.rgb(255, 214, 83)
+    private val text = Color.rgb(244, 247, 255)
+    private val muted = Color.rgb(153, 170, 198)
 
-    private val pageBackground = Color.rgb(11, 18, 32)
-    private val cardBackground = Color.rgb(21, 34, 56)
-    private val duckYellow = Color.rgb(255, 214, 83)
-    private val softText = Color.rgb(170, 185, 211)
-    private val brightText = Color.rgb(246, 248, 255)
+    private val handler = Handler(Looper.getMainLooper())
+    private val client by lazy {
+        OkHttpClient.Builder()
+            .readTimeout(0, TimeUnit.MILLISECONDS)
+            .retryOnConnectionFailure(true)
+            .build()
+    }
+    private var socket: WebSocket? = null
+    private var controllerView: NativeGamepadView? = null
+    private var connected = false
+    private var manualDisconnect = false
+    private var lastPingId = 0L
+
+    private val heartbeat = object : Runnable {
+        override fun run() {
+            val activeSocket = socket
+            if (connected && activeSocket != null) {
+                lastPingId = SystemClock.elapsedRealtime()
+                send(JSONObject().put("type", "ping").put("id", lastPingId))
+                handler.postDelayed(this, 1000L)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = pageBackground
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            window.navigationBarColor = pageBackground
-        }
+        window.statusBarColor = background
+        window.navigationBarColor = background
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         showConnectScreen()
     }
 
-    private fun showConnectScreen() {
-        controllerWebView?.let { view ->
-            view.stopLoading()
-            view.loadUrl("about:blank")
-            view.removeAllViews()
-            view.destroy()
-        }
-        controllerWebView = null
+    private fun showConnectScreen(message: String? = null) {
+        connected = false
+        controllerView = null
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        handler.removeCallbacks(heartbeat)
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(26), dp(34), dp(26), dp(30))
-            setBackgroundColor(pageBackground)
-        }
-
-        val icon = ImageView(this).apply {
-            setImageResource(R.mipmap.ic_launcher)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-        }
-        content.addView(icon, LinearLayout.LayoutParams(dp(112), dp(112)).apply {
-            gravity = Gravity.CENTER_HORIZONTAL
-            bottomMargin = dp(12)
-        })
-
-        content.addView(textView("DuckyPad", 30, duckYellow, true),
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { gravity = Gravity.CENTER_HORIZONTAL })
-
-        content.addView(
-            textView("Your Android phone becomes a real wireless gamepad.", 14, softText, false),
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(8); bottomMargin = dp(24) }
-        )
-
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(20), dp(18), dp(20))
-            setBackgroundColor(cardBackground)
-        }
-        card.addView(textView("CONNECT TO YOUR WINDOWS PC", 12, duckYellow, true))
-
-        addressInput = EditText(this).apply {
-            hint = "PC address, e.g. 192.168.1.2"
-            setSingleLine(true)
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or
-                android.text.InputType.TYPE_TEXT_VARIATION_URI
-            setTextColor(brightText)
-            setHintTextColor(Color.rgb(125, 145, 177))
-            textSize = 15f
-            setPadding(dp(13), dp(12), dp(13), dp(12))
-            backgroundTintList = ColorStateList.valueOf(duckYellow)
-        }
-        card.addView(addressInput, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(54)
-        ).apply { topMargin = dp(15) })
-
-        val connectButton = Button(this).apply {
-            text = "CONNECT"
-            setTextColor(Color.rgb(30, 38, 55))
-            textSize = 14f
-            isAllCaps = false
-            backgroundTintList = ColorStateList.valueOf(duckYellow)
-            setOnClickListener { connectToPc(addressInput.text.toString()) }
-        }
-        card.addView(connectButton, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(52)
-        ).apply { topMargin = dp(14) })
-
-        content.addView(card, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ))
-
-        content.addView(
-            textView(
-                "Find the local IP address and six-digit PIN in the DuckyPad Windows app. " +
-                    "Your phone and PC must use the same Wi-Fi network.",
-                12, softText, false
-            ),
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(18) }
-        )
-
-        content.addView(
-            textView("Free • No account • No subscription • No cloud relay", 11, softText, true),
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(20) }
-        )
-
-        val scroll = ScrollView(this).apply {
-            isFillViewport = true
-            setBackgroundColor(pageBackground)
-            addView(content, ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ))
-        }
-        setContentView(scroll)
-    }
-
-    private fun connectToPc(rawAddress: String) {
-        val address = rawAddress.trim()
-            .removePrefix("http://")
-            .removePrefix("https://")
-            .trimEnd('/')
-
-        val valid = Regex("^[A-Za-z0-9.-]+(:[0-9]{1,5})?$").matches(address)
-        if (!valid || address.isBlank()) {
-            Toast.makeText(
-                this,
-                "Enter the IP address shown in DuckyPad on Windows.",
-                Toast.LENGTH_LONG
-            ).show()
-            return
-        }
-
-        val authority = if (address.contains(":")) address else "$address:47821"
-        val url = "http://$authority/"
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(pageBackground)
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(24), dp(24), dp(24), dp(22))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(17, 29, 49), background)
+            )
         }
-        val bar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(5), dp(12), dp(5))
-            setBackgroundColor(cardBackground)
+
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(background)
+            addView(root, ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT,
+                ScrollView.LayoutParams.WRAP_CONTENT
+            ))
         }
-        val backButton = Button(this).apply {
-            text = "←  PC address"
-            isAllCaps = false
-            setTextColor(brightText)
-            backgroundTintList = ColorStateList.valueOf(Color.rgb(39, 57, 86))
-            setOnClickListener { showConnectScreen() }
+
+        val brand = TextView(this).apply {
+            text = "🦆  DuckyPad"
+            textSize = 29f
+            setTextColor(yellow)
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            gravity = Gravity.CENTER
         }
-        bar.addView(backButton, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)
-        ))
-        bar.addView(textView("DuckyPad controller", 13, duckYellow, true),
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                leftMargin = dp(10)
-            })
-        root.addView(bar, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        root.addView(brand, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(70)
         ))
 
-        val webView = WebView(this)
-        controllerWebView = webView
-        webView.setBackgroundColor(pageBackground)
-        webView.overScrollMode = View.OVER_SCROLL_NEVER
-        webView.isVerticalScrollBarEnabled = false
-        webView.isHorizontalScrollBarEnabled = false
-        webView.setOnLongClickListener { true }
-        webView.settings.javaScriptEnabled = true
-        webView.settings.domStorageEnabled = true
-        webView.settings.databaseEnabled = false
-        webView.settings.setSupportZoom(false)
-        webView.settings.builtInZoomControls = false
-        webView.settings.displayZoomControls = false
-        webView.settings.mediaPlaybackRequiresUserGesture = true
-        webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-        webView.webChromeClient = WebChromeClient()
-        webView.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(
-                view: WebView,
-                request: WebResourceRequest
-            ): Boolean {
-                return request.url.scheme != "http" && request.url.scheme != "https"
+        val subtitle = TextView(this).apply {
+            text = "A real gamepad. No browser. No cloud."
+            textSize = 14f
+            setTextColor(muted)
+            gravity = Gravity.CENTER
+        }
+        root.addView(subtitle, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(36)
+        ))
+
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(20), dp(18), dp(20))
+            background = rounded(card, dp(20), Color.rgb(49, 67, 96))
+        }
+        val panelParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply {
+            topMargin = dp(22)
+            bottomMargin = dp(12)
+        }
+        root.addView(panel, panelParams)
+
+        val heading = TextView(this).apply {
+            text = "CONNECT TO YOUR WINDOWS PC"
+            textSize = 11f
+            letterSpacing = .12f
+            setTextColor(yellow)
+            typeface = Typeface.DEFAULT_BOLD
+        }
+        panel.addView(heading)
+
+        val prefs = getSharedPreferences("duckypad", Context.MODE_PRIVATE)
+        val addressInput = EditText(this).apply {
+            setSingleLine(true)
+            hint = "PC address  •  192.168.1.2:47821"
+            setText(prefs.getString("address", ""))
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_URI
+            imeOptions = EditorInfo.IME_ACTION_NEXT
+            textSize = 15f
+            setTextColor(text)
+            setHintTextColor(Color.rgb(112, 130, 158))
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = rounded(Color.rgb(10, 19, 34), dp(12), Color.rgb(55, 75, 108))
+        }
+        panel.addView(addressInput, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(54)
+        ).apply { topMargin = dp(17) })
+
+        val pinInput = EditText(this).apply {
+            setSingleLine(true)
+            hint = "Six-digit pairing PIN"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            setText(prefs.getString("pin", ""))
+            textSize = 17f
+            letterSpacing = .18f
+            gravity = Gravity.CENTER
+            setTextColor(text)
+            setHintTextColor(Color.rgb(112, 130, 158))
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            background = rounded(Color.rgb(10, 19, 34), dp(12), Color.rgb(55, 75, 108))
+        }
+        panel.addView(pinInput, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(54)
+        ).apply { topMargin = dp(11) })
+
+        val connectButton = Button(this).apply {
+            this.text = "CONNECT"
+            isAllCaps = false
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(30, 37, 52))
+            background = rounded(yellow, dp(13))
+            setOnClickListener {
+                connectToPc(addressInput.text.toString(), pinInput.text.toString())
+            }
+        }
+        panel.addView(connectButton, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(52)
+        ).apply { topMargin = dp(17) })
+        pinInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                connectToPc(addressInput.text.toString(), pinInput.text.toString())
+                true
+            } else false
+        }
+
+        val info = TextView(this).apply {
+            text = "Start DuckyPad on Windows. Use the local address and PIN shown in its desktop window. Both devices must be on the same Wi-Fi."
+            textSize = 12f
+            setTextColor(muted)
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(15), dp(8), dp(4))
+            setLineSpacing(dp(3).toFloat(), 1f)
+        }
+        panel.addView(info)
+
+        val status = TextView(this).apply {
+            text = message ?: "Free • Native Android controls • Local Wi-Fi only"
+            textSize = 12f
+            setTextColor(if (message == null) muted else Color.rgb(255, 170, 140))
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(12), dp(8), dp(8))
+        }
+        root.addView(status, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+
+        setContentView(scroll)
+    }
+
+    private fun connectToPc(rawAddress: String, rawPin: String) {
+        val pin = rawPin.trim()
+        if (!Regex("^\\d{6}$").matches(pin)) {
+            Toast.makeText(this, "Enter the six-digit PIN from the Windows app.", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        var address = rawAddress.trim()
+            .removePrefix("http://")
+            .removePrefix("https://")
+            .trimEnd('/')
+        if (address.isBlank()) {
+            Toast.makeText(this, "Enter the PC address shown in DuckyPad.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (!address.contains(":")) address += ":47821"
+        if (!Regex("^[A-Za-z0-9.-]+:[0-9]{1,5}$").matches(address)) {
+            Toast.makeText(this, "Use an address like 192.168.1.2:47821", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val port = address.substringAfterLast(':').toIntOrNull()
+        if (port == null || port !in 1..65535) {
+            Toast.makeText(this, "The server port is invalid.", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        getSharedPreferences("duckypad", Context.MODE_PRIVATE).edit()
+            .putString("address", address)
+            .putString("pin", pin)
+            .apply()
+
+        manualDisconnect = false
+        socket?.close(1000, "Reconnecting")
+        socket = null
+        connected = false
+
+        val url = "ws://$address/ws"
+        val request = Request.Builder().url(url).build()
+        socket = client.newWebSocket(request, object : WebSocketListener() {
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                if (socket !== webSocket) return
+                webSocket.send(JSONObject().put("type", "pair").put("pin", pin).toString())
             }
 
-            override fun onReceivedError(
-                view: WebView,
-                request: WebResourceRequest,
-                error: WebResourceError
-            ) {
-                if (request.isForMainFrame) {
-                    Toast.makeText(
-                        this@MainActivity,
-                        "Cannot reach the PC. Check the IP, Wi-Fi and Windows firewall.",
-                        Toast.LENGTH_LONG
-                    ).show()
+            override fun onMessage(webSocket: WebSocket, textMessage: String) {
+                if (socket !== webSocket) return
+                val message = try { JSONObject(textMessage) } catch (_: Exception) { return }
+                when (message.optString("type")) {
+                    "paired" -> runOnUiThread {
+                        if (socket !== webSocket) return@runOnUiThread
+                        connected = true
+                        showController(message.optString("profile", "pc"))
+                        handler.removeCallbacks(heartbeat)
+                        handler.postDelayed(heartbeat, 1000L)
+                    }
+                    "pong" -> {
+                        val id = message.optLong("id", -1L)
+                        if (id > 0L) {
+                            val elapsed = (SystemClock.elapsedRealtime() - id).coerceAtLeast(0L)
+                            runOnUiThread { controllerView?.setNetworkRtt(elapsed) }
+                        }
+                    }
+                    "error" -> runOnUiThread {
+                        disconnectSocket()
+                        showConnectScreen(message.optString("message", "Pairing was rejected."))
+                    }
                 }
             }
-        }
 
-        root.addView(webView, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
-        ))
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                if (socket !== webSocket) return
+                runOnUiThread {
+                    if (!manualDisconnect) {
+                        connected = false
+                        socket = null
+                        handler.removeCallbacks(heartbeat)
+                        showConnectScreen("Could not connect: check the PC address, PIN, Wi-Fi and Windows Firewall.")
+                    }
+                }
+            }
+
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                if (socket !== webSocket) return
+                runOnUiThread {
+                    if (!manualDisconnect) {
+                        connected = false
+                        socket = null
+                        handler.removeCallbacks(heartbeat)
+                        showConnectScreen("Disconnected from your PC.")
+                    }
+                }
+            }
+        })
+
+        Toast.makeText(this, "Connecting to $address…", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showController(initialProfile: String) {
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        setContentView(root)
-        webView.loadUrl(url)
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+            )
+
+        controllerView = NativeGamepadView(
+            context = this,
+            sendMessage = ::send,
+            sendProfile = { profile ->
+                send(JSONObject().put("type", "profile").put("profile", profile))
+            },
+            disconnect = {
+                disconnectSocket()
+                showConnectScreen()
+            }
+        ).also {
+            it.setProfile(initialProfile)
+            it.setConnectionState(true, "CONNECTED")
+        }
+        setContentView(controllerView)
     }
 
-    private fun textView(text: String, size: Int, color: Int, bold: Boolean): TextView {
-        return TextView(this).apply {
-            this.text = text
-            textSize = size.toFloat()
-            setTextColor(color)
-            if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
-            gravity = Gravity.CENTER_VERTICAL
-        }
+    private fun send(message: JSONObject) {
+        if (connected) socket?.send(message.toString())
     }
+
+    private fun disconnectSocket() {
+        manualDisconnect = true
+        connected = false
+        handler.removeCallbacks(heartbeat)
+        controllerView?.releaseAll()
+        controllerView = null
+        socket?.close(1000, "Disconnected by user")
+        socket = null
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    private fun rounded(color: Int, radius: Int, stroke: Int? = null) =
+        GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = radius.toFloat()
+            if (stroke != null) setStroke(dp(1), stroke)
+        }
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 
     @Deprecated("Use the system back gesture")
     override fun onBackPressed() {
-        if (controllerWebView != null) showConnectScreen() else super.onBackPressed()
+        if (connected) {
+            disconnectSocket()
+            showConnectScreen()
+        } else {
+            super.onBackPressed()
+        }
     }
 
     override fun onDestroy() {
-        controllerWebView?.let {
-            it.stopLoading()
-            it.destroy()
-        }
-        controllerWebView = null
+        disconnectSocket()
+        client.dispatcher.executorService.shutdown()
+        client.connectionPool.evictAll()
         super.onDestroy()
     }
 }
