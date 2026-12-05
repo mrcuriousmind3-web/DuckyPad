@@ -45,6 +45,7 @@ class MainActivity : Activity() {
     private var socket: WebSocket? = null
     private var controllerView: NativeGamepadView? = null
     private var connected = false
+    private var connectionMode = "wifi"
     private var manualDisconnect = false
     private var lastPingId = 0L
 
@@ -131,7 +132,7 @@ class MainActivity : Activity() {
         root.addView(panel, panelParams)
 
         val heading = TextView(this).apply {
-            text = "CONNECT TO YOUR WINDOWS PC"
+            text = "CHOOSE HOW TO CONNECT"
             textSize = 11f
             letterSpacing = .12f
             setTextColor(yellow)
@@ -140,10 +141,38 @@ class MainActivity : Activity() {
         panel.addView(heading)
 
         val prefs = getSharedPreferences("duckypad", Context.MODE_PRIVATE)
+        connectionMode = prefs.getString("connectionMode", "wifi") ?: "wifi"
+
+        val modeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val wifiButton = Button(this).apply {
+            text = "WI-FI"
+            isAllCaps = false
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+        }
+        val usbButton = Button(this).apply {
+            text = "USB CABLE"
+            isAllCaps = false
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+        }
+        modeRow.addView(wifiButton, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+            rightMargin = dp(5)
+        })
+        modeRow.addView(usbButton, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+            leftMargin = dp(5)
+        })
+        panel.addView(modeRow, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
+        ).apply { topMargin = dp(12) })
+
         val addressInput = EditText(this).apply {
             setSingleLine(true)
-            hint = "PC address  •  192.168.1.2:47821"
-            setText(prefs.getString("address", ""))
+            hint = "PC Wi-Fi address  •  192.168.1.2:47821"
+            setText(prefs.getString("address_$connectionMode", prefs.getString("address", "")))
             inputType = android.text.InputType.TYPE_CLASS_TEXT or
                 android.text.InputType.TYPE_TEXT_VARIATION_URI
             imeOptions = EditorInfo.IME_ACTION_NEXT
@@ -155,7 +184,49 @@ class MainActivity : Activity() {
         }
         panel.addView(addressInput, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(54)
-        ).apply { topMargin = dp(17) })
+        ).apply { topMargin = dp(13) })
+
+        val modeHelp = TextView(this).apply {
+            textSize = 11f
+            setTextColor(muted)
+            gravity = Gravity.CENTER
+            setPadding(dp(4), dp(9), dp(4), dp(2))
+            setLineSpacing(dp(2).toFloat(), 1f)
+        }
+        panel.addView(modeHelp)
+
+        fun selectMode(mode: String, saveCurrent: Boolean = true) {
+            if (saveCurrent) {
+                prefs.edit()
+                    .putString("address_$connectionMode", addressInput.text.toString().trim())
+                    .apply()
+            }
+            connectionMode = if (mode == "usb") "usb" else "wifi"
+            prefs.edit().putString("connectionMode", connectionMode).apply()
+            addressInput.setText(prefs.getString(
+                "address_$connectionMode",
+                prefs.getString("address", "")
+            ))
+            addressInput.hint = if (connectionMode == "usb")
+                "USB tether PC address  •  192.168.42.x:47821"
+            else
+                "PC Wi-Fi address  •  192.168.1.2:47821"
+
+            val selected = rounded(yellow, dp(12), yellow)
+            val unselected = rounded(Color.rgb(26, 42, 65), dp(12), Color.rgb(55, 75, 108))
+            wifiButton.background = if (connectionMode == "wifi") selected else unselected
+            usbButton.background = if (connectionMode == "usb") selected else unselected
+            wifiButton.setTextColor(if (connectionMode == "wifi") Color.rgb(30, 37, 52) else brightInk)
+            usbButton.setTextColor(if (connectionMode == "usb") Color.rgb(30, 37, 52) else brightInk)
+            modeHelp.text = if (connectionMode == "usb") {
+                "USB cable mode uses Android USB tethering. Plug in a data cable, enable Settings → Hotspot & tethering → USB tethering, then use the USB/RNDIS address listed by DuckyPad on Windows."
+            } else {
+                "Wi-Fi mode: connect your phone and PC to the same Wi-Fi network, then use the PC's Wi-Fi address shown in the Windows app."
+            }
+        }
+        wifiButton.setOnClickListener { selectMode("wifi") }
+        usbButton.setOnClickListener { selectMode("usb") }
+        selectMode(connectionMode, saveCurrent = false)
 
         val pinInput = EditText(this).apply {
             setSingleLine(true)
@@ -183,7 +254,7 @@ class MainActivity : Activity() {
             setTextColor(Color.rgb(30, 37, 52))
             background = rounded(yellow, dp(13))
             setOnClickListener {
-                connectToPc(addressInput.text.toString(), pinInput.text.toString())
+                connectToPc(addressInput.text.toString(), pinInput.text.toString(), connectionMode)
             }
         }
         panel.addView(connectButton, LinearLayout.LayoutParams(
@@ -197,7 +268,7 @@ class MainActivity : Activity() {
         }
 
         val info = TextView(this).apply {
-            text = "Start DuckyPad on Windows. Use the local address and PIN shown in its desktop window. Both devices must be on the same Wi-Fi."
+            text = "Start DuckyPad on Windows and enter the matching address plus its six-digit PIN. USB mode requires a data-capable cable and USB tethering enabled on Android."
             textSize = 12f
             setTextColor(muted)
             gravity = Gravity.CENTER
@@ -207,7 +278,7 @@ class MainActivity : Activity() {
         panel.addView(info)
 
         val status = TextView(this).apply {
-            text = message ?: "Free • Native Android controls • Local Wi-Fi only"
+            text = message ?: "Free • Native Android controls • Wi-Fi or wired USB tethering"
             textSize = 12f
             setTextColor(if (message == null) muted else Color.rgb(255, 170, 140))
             gravity = Gravity.CENTER
@@ -220,7 +291,7 @@ class MainActivity : Activity() {
         setContentView(scroll)
     }
 
-    private fun connectToPc(rawAddress: String, rawPin: String) {
+    private fun connectToPc(rawAddress: String, rawPin: String, mode: String) {
         val pin = rawPin.trim()
         if (!Regex("^\\d{6}$").matches(pin)) {
             Toast.makeText(this, "Enter the six-digit PIN from the Windows app.", Toast.LENGTH_LONG).show()
@@ -249,7 +320,9 @@ class MainActivity : Activity() {
 
         getSharedPreferences("duckypad", Context.MODE_PRIVATE).edit()
             .putString("address", address)
+            .putString("address_$mode", address)
             .putString("pin", pin)
+            .putString("connectionMode", mode)
             .apply()
 
         manualDisconnect = false
@@ -297,7 +370,8 @@ class MainActivity : Activity() {
                         connected = false
                         socket = null
                         handler.removeCallbacks(heartbeat)
-                        showConnectScreen("Could not connect: check the PC address, PIN, Wi-Fi and Windows Firewall.")
+                        val route = if (mode == "usb") "USB tethering cable" else "Wi-Fi"
+                        showConnectScreen("Could not connect over $route. Check the matching PC address, PIN, link and Windows Firewall.")
                     }
                 }
             }
