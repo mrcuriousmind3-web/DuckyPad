@@ -298,7 +298,25 @@ class MainActivity : Activity() {
             return
         }
 
-        var address = rawAddress.trim()
+        val addressLines = rawAddress.lines().map { it.trim() }.filter { it.isNotBlank() }
+        val expectedLabel = if (mode == "usb") "USB tethering:" else "Wi-Fi:"
+        val containsAddressLabels = addressLines.any {
+            it.startsWith("Wi-Fi:", ignoreCase = true) ||
+                it.startsWith("USB tethering:", ignoreCase = true) ||
+                it.startsWith("Ethernet:", ignoreCase = true)
+        }
+        val matchingAddress = addressLines.firstOrNull {
+            it.startsWith(expectedLabel, ignoreCase = true)
+        }
+        if (containsAddressLabels && matchingAddress == null) {
+            val message = if (mode == "usb")
+                "No USB tethering address is listed yet. Enable USB tethering, then wait for the Windows address list to refresh."
+            else
+                "No Wi-Fi address is listed by the Windows app. Connect both devices to the same Wi-Fi network."
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+            return
+        }
+        var address = (matchingAddress ?: addressLines.firstOrNull() ?: "").trim()
         address = when {
             address.contains("http://", ignoreCase = true) ->
                 address.substringAfter("http://", address).trim()
