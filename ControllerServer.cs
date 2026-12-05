@@ -74,6 +74,7 @@ internal sealed class ControllerServer : IDisposable
             {
                 var message = await ReceiveTextAsync(socket, CancellationToken.None);
                 if (message is null) break;
+                if (await TryHandlePingAsync(message, socket)) continue;
                 ProcessMessage(message);
             }
         }
@@ -105,6 +106,28 @@ internal sealed class ControllerServer : IDisposable
                 && type.GetString() == "pair"
                 && root.TryGetProperty("pin", out var pin)
                 && string.Equals(pin.GetString(), Pin, StringComparison.Ordinal);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    private static async Task<bool> TryHandlePingAsync(string message, WebSocket socket)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(message);
+            var root = document.RootElement;
+            if (!root.TryGetProperty("type", out var type)
+                || type.GetString() != "ping"
+                || !root.TryGetProperty("id", out var id)
+                || id.ValueKind != JsonValueKind.Number
+                || !id.TryGetDouble(out var timestamp))
+                return false;
+
+            await SendJsonAsync(socket, new { type = "pong", id = timestamp });
+            return true;
         }
         catch (JsonException)
         {
