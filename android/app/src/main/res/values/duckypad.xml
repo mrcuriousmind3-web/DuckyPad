@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">DuckyPad</string>
+    <color name="duckypad_icon_background">#0b1220</color>
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#ffd653</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#0b1220</item>
+        <item name="android:navigationBarColor">#0b1220</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowBackground">#0b1220</item>
+    </style>
+</resources>
