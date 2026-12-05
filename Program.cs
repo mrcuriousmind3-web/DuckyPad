@@ -8,6 +8,7 @@ using System.Windows.Forms;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Logging;
 
 namespace DuckyPad;
@@ -33,6 +34,8 @@ internal static class Program
         });
 
         builder.Logging.ClearProviders();
+        builder.WebHost.ConfigureKestrel(options =>
+            options.ConfigureEndpointDefaults(endpoint => endpoint.NoDelay = true));
         builder.WebHost.UseUrls($"http://0.0.0.0:{Port}");
 
         var app = builder.Build();
