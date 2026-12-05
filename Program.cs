@@ -21,7 +21,7 @@ internal static class Program
     {
         ApplicationConfiguration.Initialize();
 
-        var webRoot = PrepareWebRoot();
+        var webRoot = HostForm.PrepareWebRoot();
 
         var controller = new ControllerServer();
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -242,7 +242,7 @@ internal sealed class HostForm : Form
         return button;
     }
 
-    private static string PrepareWebRoot()
+    internal static string PrepareWebRoot()
     {
         var webRoot = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
