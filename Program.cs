@@ -138,18 +138,13 @@ internal sealed class HostForm : Form
         Controls.Add(card);
 
         card.Controls.Add(MakeLabel(
-            "1   CONNECT TO THE SAME WI-FI",
-            22, 18, 610, 24, 10F, Color.FromArgb(255, 214, 83)));
+            "1   CHOOSE WI-FI OR CONNECT USB CABLE + ENABLE TETHERING",
+            22, 18, 820, 24, 10F, Color.FromArgb(255, 214, 83)));
         card.Controls.Add(MakeLabel(
-            "2   OPEN THIS ADDRESS ON YOUR PHONE",
-            22, 55, 610, 24, 10F, Color.FromArgb(190, 204, 228)));
+            "2   USE THE MATCHING PC ADDRESS IN THE ANDROID APP",
+            22, 55, 820, 24, 10F, Color.FromArgb(190, 204, 228)));
 
-        var addresses = GetLocalAddresses()
-            .Select(ip => $"http://{ip}:{port}")
-            .ToArray();
-        var displayAddress = addresses.Length > 0
-            ? string.Join(Environment.NewLine, addresses)
-            : $"http://127.0.0.1:{port}";
+        var displayAddress = BuildAddressList(port);
 
         _addressBox = new TextBox
         {
@@ -185,6 +180,9 @@ internal sealed class HostForm : Form
         card.Controls.Add(MakeLabel(
             "3   ENTER THIS SIX-DIGIT PAIRING PIN",
             22, 162, 400, 24, 10F, Color.FromArgb(190, 204, 228)));
+        card.Controls.Add(MakeLabel(
+            "USB mode = USB tethering over the cable (not ADB). Use a data-capable cable.",
+            22, 190, 610, 20, 8F, Color.FromArgb(145, 160, 188)));
 
         card.Controls.Add(new Label
         {
@@ -257,6 +255,12 @@ internal sealed class HostForm : Form
                 : Color.FromArgb(255, 214, 83);
 
             _retryCounter++;
+            if (_retryCounter % 5 == 0)
+            {
+                var currentAddresses = BuildAddressList(port);
+                if (!string.Equals(_addressBox.Text, currentAddresses, StringComparison.Ordinal))
+                    _addressBox.Text = currentAddresses;
+            }
             if (!_controller.IsGamepadReady && _retryCounter % 3 == 0)
                 _controller.TryConnectGamepad();
 
@@ -384,18 +388,37 @@ internal sealed class HostForm : Form
         return button;
     }
 
-    private static IEnumerable<IPAddress> GetLocalAddresses()
+    private static string BuildAddressList(int port)
     {
-        return NetworkInterface.GetAllNetworkInterfaces()
-            .Where(n => n.OperationalStatus == OperationalStatus.Up)
-            .Where(n => n.NetworkInterfaceType is NetworkInterfaceType.Wireless80211
+        var addresses = NetworkInterface.GetAllNetworkInterfaces()
+            .Where(network => network.OperationalStatus == OperationalStatus.Up)
+            .Where(network => network.NetworkInterfaceType is NetworkInterfaceType.Wireless80211
                 or NetworkInterfaceType.Ethernet)
-            .SelectMany(n => n.GetIPProperties().UnicastAddresses)
-            .Select(a => a.Address)
-            .Where(ip => ip.AddressFamily == AddressFamily.InterNetwork
-                && !IPAddress.IsLoopback(ip)
-                && !ip.ToString().StartsWith("169.254.", StringComparison.Ordinal))
+            .SelectMany(network => network.GetIPProperties().UnicastAddresses
+                .Select(unicast => (Network: network, Address: unicast.Address)))
+            .Where(entry => entry.Address.AddressFamily == AddressFamily.InterNetwork
+                && !IPAddress.IsLoopback(entry.Address)
+                && !entry.Address.ToString().StartsWith("169.254.", StringComparison.Ordinal))
+            .Select(entry =>
+            {
+                var adapterName = $"{entry.Network.Name} {entry.Network.Description}";
+                var isUsbTether = adapterName.Contains("RNDIS", StringComparison.OrdinalIgnoreCase)
+                    || adapterName.Contains("Remote NDIS", StringComparison.OrdinalIgnoreCase)
+                    || adapterName.Contains("USB tether", StringComparison.OrdinalIgnoreCase)
+                    || adapterName.Contains("USB Ethernet", StringComparison.OrdinalIgnoreCase);
+                var label = entry.Network.NetworkInterfaceType == NetworkInterfaceType.Wireless80211
+                    ? "Wi-Fi"
+                    : isUsbTether ? "USB tethering" : "Ethernet";
+                return (Label: label, Address: entry.Address);
+            })
             .Distinct()
-            .OrderBy(ip => ip.ToString());
+            .OrderBy(entry => entry.Label == "Wi-Fi" ? 0 : entry.Label == "USB tethering" ? 1 : 2)
+            .ThenBy(entry => entry.Address.ToString())
+            .ToArray();
+
+        return addresses.Length > 0
+            ? string.Join(Environment.NewLine, addresses.Select(entry =>
+                $"{entry.Label}: http://{entry.Address}:{port}"))
+            : $"No active network address found. Start Wi-Fi or USB tethering. Local fallback: http://127.0.0.1:{port}";
     }
 }
