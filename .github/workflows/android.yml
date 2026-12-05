@@ -18,8 +18,14 @@ jobs:
     name: Build installable Android APK
     runs-on: ubuntu-latest
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
+      - name: Download source snapshot
+        shell: bash
+        run: |
+          curl -fsSL "https://codeload.github.com/mrcuriousmind3-web/DuckyPad/zip/${GITHUB_SHA}" -o source.zip
+          unzip -q source.zip -d source
+          source_dir="$(find source -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+          test -n "$source_dir"
+          cp -R "$source_dir/." .
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
