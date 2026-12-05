@@ -98,10 +98,11 @@ internal sealed class HostForm : Form
 
         Text = "DuckyPad — Remote Gamepad";
         StartPosition = FormStartPosition.CenterScreen;
-        FormBorderStyle = FormBorderStyle.FixedDialog;
-        MaximizeBox = false;
+        FormBorderStyle = FormBorderStyle.Sizable;
+        MaximizeBox = true;
         MinimizeBox = true;
-        ClientSize = new Size(720, 585);
+        MinimumSize = new Size(760, 620);
+        ClientSize = new Size(920, 680);
         BackColor = Color.FromArgb(12, 18, 31);
         ForeColor = Color.FromArgb(240, 244, 255);
         Font = new Font("Segoe UI", 10F, FontStyle.Regular);
@@ -130,7 +131,8 @@ internal sealed class HostForm : Form
         var card = new Panel
         {
             Location = new Point(25, 142),
-            Size = new Size(670, 224),
+            Size = new Size(870, 224),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
             BackColor = Color.FromArgb(24, 34, 54)
         };
         Controls.Add(card);
@@ -153,7 +155,8 @@ internal sealed class HostForm : Form
         {
             Text = displayAddress,
             Location = new Point(22, 84),
-            Size = new Size(490, 62),
+            Size = new Size(650, 62),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
             Multiline = true,
             ReadOnly = true,
             BorderStyle = BorderStyle.FixedSingle,
@@ -163,7 +166,8 @@ internal sealed class HostForm : Form
         };
         card.Controls.Add(_addressBox);
 
-        var copyButton = MakeButton("Copy address", 527, 84, 120, 36, false);
+        var copyButton = MakeButton("Copy address", 727, 84, 120, 36, false);
+        copyButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         copyButton.Click += (_, _) =>
         {
             try
@@ -185,8 +189,9 @@ internal sealed class HostForm : Form
         card.Controls.Add(new Label
         {
             Text = controller.Pin,
-            Location = new Point(450, 151),
+            Location = new Point(650, 151),
             Size = new Size(197, 47),
+            Anchor = AnchorStyles.Top | AnchorStyles.Right,
             TextAlign = ContentAlignment.MiddleCenter,
             Font = new Font("Consolas", 23F, FontStyle.Bold),
             ForeColor = Color.FromArgb(255, 214, 83),
@@ -195,43 +200,44 @@ internal sealed class HostForm : Form
 
         _phoneStatus = MakeLabel(
             "●  Waiting for your phone…",
-            30, 382, 650, 28, 12F, Color.FromArgb(255, 214, 83));
+            30, 382, 840, 28, 12F, Color.FromArgb(255, 214, 83));
         Controls.Add(_phoneStatus);
 
         _deviceStatus = MakeLabel(
             _controller.GamepadStatus,
-            30, 414, 660, 28, 11F,
+            30, 414, 840, 28, 11F,
             _controller.IsGamepadReady ? Color.FromArgb(114, 230, 164) : Color.FromArgb(255, 181, 112));
         Controls.Add(_deviceStatus);
 
         Controls.Add(MakeLabel(
             "The driver is bundled in this EXE. Windows asks for administrator approval once.",
-            30, 444, 660, 24, 9F, Color.FromArgb(145, 160, 188)));
+            30, 444, 840, 24, 9F, Color.FromArgb(145, 160, 188)));
 
         _driverButton = MakeButton(
             _controller.IsGamepadReady ? "Controller ready" : "Install / retry driver",
-            25, 480, 188, 38, true);
+            25, 590, 188, 38, true);
         _driverButton.Enabled = !_controller.IsGamepadReady;
         _driverButton.Click += (_, _) => StartDriverInstaller();
         Controls.Add(_driverButton);
 
-        var openButton = MakeButton("Open controller here", 225, 480, 176, 38, false);
+        var openButton = MakeButton("Open controller here", 225, 590, 176, 38, false);
         openButton.Click += (_, _) =>
             Process.Start(new ProcessStartInfo($"http://127.0.0.1:{port}") { UseShellExecute = true });
         Controls.Add(openButton);
 
-        var testButton = MakeButton("Test gamepad", 413, 480, 130, 38, false);
+        var testButton = MakeButton("Test gamepad", 413, 590, 130, 38, false);
         testButton.Click += (_, _) =>
             Process.Start(new ProcessStartInfo("joy.cpl") { UseShellExecute = true });
         Controls.Add(testButton);
 
-        var exitButton = MakeButton("Exit", 555, 480, 140, 38, false);
+        var exitButton = MakeButton("Exit", 755, 590, 140, 38, false);
+        exitButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         exitButton.Click += (_, _) => Close();
         Controls.Add(exitButton);
 
         Controls.Add(MakeLabel(
             "DuckStation: enable XInput, choose Analog Controller (DualShock), then use Automatic Mapping.",
-            28, 535, 665, 28, 9F, Color.FromArgb(145, 160, 188)));
+            28, 645, 865, 28, 9F, Color.FromArgb(145, 160, 188)));
 
         _timer = new System.Windows.Forms.Timer { Interval = 1000 };
         _timer.Tick += (_, _) =>
