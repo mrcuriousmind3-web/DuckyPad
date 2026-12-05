@@ -1,69 +1,31 @@
-using System.Collections.Generic;
 using System.Net.WebSockets;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 
 namespace DuckyPad;
 
-internal sealed class ControllerServer
+internal sealed class ControllerServer : IDisposable
 {
     private readonly SemaphoreSlim _clientGate = new(1, 1);
     private readonly object _stateLock = new();
-    private readonly Dictionary<string, ushort> _pressedControls = new(StringComparer.Ordinal);
+    private readonly VirtualGamepad _gamepad = new();
     private string _profile = "pc";
-    private volatile bool _isConnected;
+    private volatile bool _isPhoneConnected;
 
     public string Pin { get; } =
         RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
 
-    public bool IsConnected => _isConnected;
+    public bool IsPhoneConnected => _isPhoneConnected;
+    public bool IsGamepadReady => _gamepad.IsConnected;
+    public string GamepadStatus => _gamepad.Status;
 
     public string Profile
     {
-        get
-        {
-            lock (_stateLock) return _profile;
-        }
+        get { lock (_stateLock) return _profile; }
     }
 
-    private static readonly IReadOnlyDictionary<string, ushort> PcMap =
-        new Dictionary<string, ushort>(StringComparer.Ordinal)
-        {
-            ["stickUp"] = 0x57, ["stickDown"] = 0x53,
-            ["stickLeft"] = 0x41, ["stickRight"] = 0x44,
-            ["rightStickUp"] = 0x49, ["rightStickDown"] = 0x4B,
-            ["rightStickLeft"] = 0x4A, ["rightStickRight"] = 0x4C,
-            ["dpadUp"] = 0x26, ["dpadDown"] = 0x28,
-            ["dpadLeft"] = 0x25, ["dpadRight"] = 0x27,
-            ["a"] = 0x20, ["b"] = 0x45, ["x"] = 0x51, ["y"] = 0x52,
-            ["l1"] = 0xA0, ["r1"] = 0xA2,
-            ["l2"] = 0x5A, ["r2"] = 0x43,
-            ["start"] = 0x0D, ["select"] = 0x1B,
-            ["l3"] = 0x56, ["r3"] = 0x42
-        };
-
-    // These are convenient keyboard bindings for DuckStation's controller mapper.
-    // The user maps these keys once in Settings > Controllers.
-    private static readonly IReadOnlyDictionary<string, ushort> DuckStationMap =
-        new Dictionary<string, ushort>(StringComparer.Ordinal)
-        {
-            ["stickUp"] = 0x57, ["stickDown"] = 0x53,
-            ["stickLeft"] = 0x41, ["stickRight"] = 0x44,
-            ["rightStickUp"] = 0x54, ["rightStickDown"] = 0x47,
-            ["rightStickLeft"] = 0x46, ["rightStickRight"] = 0x48,
-            ["dpadUp"] = 0x26, ["dpadDown"] = 0x28,
-            ["dpadLeft"] = 0x25, ["dpadRight"] = 0x27,
-            ["a"] = 0x4B,       // Cross
-            ["b"] = 0x4C,       // Circle
-            ["x"] = 0x4A,       // Square
-            ["y"] = 0x49,       // Triangle
-            ["l1"] = 0x51, ["r1"] = 0x45,
-            ["l2"] = 0x31, ["r2"] = 0x33,
-            ["start"] = 0x0D, ["select"] = 0x08,
-            ["l3"] = 0x32, ["r3"] = 0x34
-        };
+    public bool TryConnectGamepad() => _gamepad.TryConnect();
 
     public async Task HandleAsync(HttpContext context)
     {
@@ -98,8 +60,14 @@ internal sealed class ControllerServer
                 return;
             }
 
-            _isConnected = true;
-            await SendJsonAsync(socket, new { type = "paired", profile = Profile });
+            _isPhoneConnected = true;
+            await SendJsonAsync(socket, new
+            {
+                type = "paired",
+                profile = Profile,
+                gamepadReady = IsGamepadReady,
+                gamepadStatus = GamepadStatus
+            });
 
             while (socket.State == WebSocketState.Open)
             {
@@ -118,8 +86,8 @@ internal sealed class ControllerServer
         }
         finally
         {
-            ReleaseAllKeys();
-            _isConnected = false;
+            ReleaseAllControls();
+            _isPhoneConnected = false;
             _clientGate.Release();
         }
     }
@@ -158,68 +126,61 @@ internal sealed class ControllerServer
                         SetProfile(profileElement.GetString());
                     break;
 
-                case "key":
-                    if (!root.TryGetProperty("control", out var controlElement)
-                        || !root.TryGetProperty("down", out var downElement))
-                        return;
+                case "button":
+                    if (root.TryGetProperty("control", out var controlElement)
+                        && root.TryGetProperty("down", out var downElement)
+                        && controlElement.ValueKind == JsonValueKind.String
+                        && downElement.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                    {
+                        var control = controlElement.GetString();
+                        if (!string.IsNullOrWhiteSpace(control))
+                            _gamepad.SetButton(control, downElement.GetBoolean());
+                    }
+                    break;
 
-                    var control = controlElement.GetString();
-                    if (string.IsNullOrWhiteSpace(control) || downElement.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
-                        return;
+                case "trigger":
+                    if (root.TryGetProperty("control", out var triggerElement)
+                        && root.TryGetProperty("value", out var triggerValue)
+                        && triggerElement.ValueKind == JsonValueKind.String
+                        && triggerValue.ValueKind == JsonValueKind.Number
+                        && triggerValue.TryGetDouble(out var pressure))
+                    {
+                        var control = triggerElement.GetString();
+                        if (!string.IsNullOrWhiteSpace(control))
+                            _gamepad.SetTrigger(control, pressure);
+                    }
+                    break;
 
-                    SetControl(control, downElement.GetBoolean());
+                case "stick":
+                    if (root.TryGetProperty("stick", out var stickElement)
+                        && root.TryGetProperty("x", out var xElement)
+                        && root.TryGetProperty("y", out var yElement)
+                        && stickElement.ValueKind == JsonValueKind.String
+                        && xElement.ValueKind == JsonValueKind.Number
+                        && yElement.ValueKind == JsonValueKind.Number
+                        && xElement.TryGetDouble(out var x)
+                        && yElement.TryGetDouble(out var y))
+                    {
+                        var stick = stickElement.GetString();
+                        if (stick is "left" or "right")
+                            _gamepad.SetStick(stick, x, y);
+                    }
                     break;
             }
         }
         catch (JsonException)
         {
-            // Ignore malformed controller packets rather than interrupting the session.
+            // Ignore malformed packets without interrupting the controller session.
         }
     }
 
     private void SetProfile(string? profile)
     {
         lock (_stateLock)
-        {
-            ReleaseAllKeysLocked();
             _profile = profile == "duckstation" ? "duckstation" : "pc";
-        }
     }
 
-    private void SetControl(string control, bool down)
-    {
-        lock (_stateLock)
-        {
-            if (down)
-            {
-                if (_pressedControls.ContainsKey(control)) return;
-
-                var map = _profile == "duckstation" ? DuckStationMap : PcMap;
-                if (map.TryGetValue(control, out var key))
-                {
-                    KeyboardInput.SetKey(key, true);
-                    _pressedControls[control] = key;
-                }
-            }
-            else if (_pressedControls.Remove(control, out var key))
-            {
-                KeyboardInput.SetKey(key, false);
-            }
-        }
-    }
-
-    public void ReleaseAllKeys()
-    {
-        lock (_stateLock) ReleaseAllKeysLocked();
-    }
-
-    private void ReleaseAllKeysLocked()
-    {
-        foreach (var key in _pressedControls.Values)
-            KeyboardInput.SetKey(key, false);
-
-        _pressedControls.Clear();
-    }
+    public void ReleaseAllControls() => _gamepad.Reset();
 
     private static async Task<string?> ReceiveTextAsync(
         WebSocket socket, CancellationToken cancellationToken)
@@ -255,5 +216,12 @@ internal sealed class ControllerServer
             WebSocketMessageType.Text,
             true,
             CancellationToken.None);
+    }
+
+    public void Dispose()
+    {
+        ReleaseAllControls();
+        _gamepad.Dispose();
+        _clientGate.Dispose();
     }
 }
