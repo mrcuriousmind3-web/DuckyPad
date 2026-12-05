@@ -101,7 +101,7 @@ internal sealed class HostForm : Form
         FormBorderStyle = FormBorderStyle.Sizable;
         MaximizeBox = true;
         MinimizeBox = true;
-        MinimumSize = new Size(760, 620);
+        MinimumSize = new Size(900, 680);
         ClientSize = new Size(920, 680);
         BackColor = Color.FromArgb(12, 18, 31);
         ForeColor = Color.FromArgb(240, 244, 255);
@@ -240,9 +240,11 @@ internal sealed class HostForm : Form
         exitButton.Click += (_, _) => Close();
         Controls.Add(exitButton);
 
-        Controls.Add(MakeLabel(
+        var footerHint = MakeLabel(
             "DuckStation: enable XInput, choose Analog Controller (DualShock), then use Automatic Mapping.",
-            28, 645, 865, 28, 9F, Color.FromArgb(145, 160, 188)));
+            28, 645, 865, 28, 9F, Color.FromArgb(145, 160, 188));
+        footerHint.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        Controls.Add(footerHint);
 
         _timer = new System.Windows.Forms.Timer { Interval = 1000 };
         _timer.Tick += (_, _) =>
