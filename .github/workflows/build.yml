@@ -27,6 +27,21 @@ jobs:
           if (-not $sourceRoot) { throw "Could not find the extracted DuckyPad source folder." }
           Copy-Item -Path (Join-Path $sourceRoot.FullName "*") -Destination $env:GITHUB_WORKSPACE -Recurse -Force
 
+      - name: Download and verify the official ViGEmBus installer
+        shell: pwsh
+        run: |
+          $driverDirectory = Join-Path $env:GITHUB_WORKSPACE "driver"
+          New-Item -ItemType Directory -Force -Path $driverDirectory | Out-Null
+          $driverPath = Join-Path $driverDirectory "ViGEmBus_1.22.0_x64_x86_arm64.exe"
+          $driverUrl = "https://github.com/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe"
+          Invoke-WebRequest -Uri $driverUrl -OutFile $driverPath
+          $expected = "89220A7865076B342892F98865F3499FB7C4CFD673159E89D352C360FD014C6A"
+          $actual = (Get-FileHash -Path $driverPath -Algorithm SHA256).Hash
+          if ($actual -ne $expected) {
+            throw "ViGEmBus installer SHA-256 mismatch. Refusing to bundle this file."
+          }
+          Write-Host "Verified official ViGEmBus 1.22.0 SHA-256: $actual"
+
       - name: Install .NET 10
         uses: actions/setup-dotnet@v4
         with:
@@ -43,7 +58,9 @@ jobs:
           $hash = (Get-FileHash -Path $exe -Algorithm SHA256).Hash.ToLowerInvariant()
           Copy-Item -Path $exe -Destination .\dist\DuckyPad.exe
           Set-Content -Path .\dist\DuckyPad.exe.sha256 -Value "$hash  DuckyPad.exe"
-          Compress-Archive -Path .\dist\DuckyPad.exe, .\dist\DuckyPad.exe.sha256 -DestinationPath .\dist\DuckyPad-win-x64.zip -CompressionLevel Optimal
+          Copy-Item -Path .\LICENSE -Destination .\dist\LICENSE
+          Copy-Item -Path .\THIRD-PARTY-NOTICES.md -Destination .\dist\THIRD-PARTY-NOTICES.md
+          Compress-Archive -Path .\dist\DuckyPad.exe, .\dist\DuckyPad.exe.sha256, .\dist\LICENSE, .\dist\THIRD-PARTY-NOTICES.md -DestinationPath .\dist\DuckyPad-win-x64.zip -CompressionLevel Optimal
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
@@ -62,7 +79,7 @@ jobs:
         with:
           tag_name: latest
           target_commitish: main
-          name: DuckyPad Latest
+          name: DuckyPad Latest — Virtual Gamepad
           make_latest: true
           overwrite_files: true
           files: |
