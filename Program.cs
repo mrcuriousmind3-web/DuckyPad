@@ -15,6 +15,8 @@ namespace DuckyPad;
 internal static class Program
 {
     private const int Port = 47821;
+    private const string DriverInstallerUrl =
+        "https://github.com/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe";
 
     [STAThread]
     private static async Task Main()
@@ -22,8 +24,8 @@ internal static class Program
         ApplicationConfiguration.Initialize();
 
         var webRoot = HostForm.PrepareWebRoot();
+        using var controller = new ControllerServer();
 
-        var controller = new ControllerServer();
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
             ContentRootPath = AppContext.BaseDirectory,
@@ -41,7 +43,9 @@ internal static class Program
         app.MapGet("/api/status", () => Results.Ok(new
         {
             app = "DuckyPad",
-            connected = controller.IsConnected,
+            phoneConnected = controller.IsPhoneConnected,
+            gamepadReady = controller.IsGamepadReady,
+            gamepadStatus = controller.GamepadStatus,
             profile = controller.Profile
         }));
         app.Map("/ws", async context => await controller.HandleAsync(context));
@@ -49,7 +53,7 @@ internal static class Program
         try
         {
             await app.StartAsync();
-            using var form = new HostForm(controller, Port);
+            using var form = new HostForm(controller, Port, DriverInstallerUrl);
             Application.Run(form);
             await app.StopAsync();
         }
@@ -64,7 +68,7 @@ internal static class Program
         }
         finally
         {
-            controller.ReleaseAllKeys();
+            controller.ReleaseAllControls();
             await app.DisposeAsync();
         }
     }
@@ -72,64 +76,66 @@ internal static class Program
 
 internal sealed class HostForm : Form
 {
+    private const string DriverResourceName = "DuckyPad.DriverInstaller.exe";
     private readonly ControllerServer _controller;
-    private readonly Label _connectionStatus;
+    private readonly string _driverInstallerUrl;
+    private readonly Label _phoneStatus;
+    private readonly Label _deviceStatus;
     private readonly TextBox _addressBox;
+    private readonly Button _driverButton;
     private readonly System.Windows.Forms.Timer _timer;
+    private int _retryCounter;
 
-    public HostForm(ControllerServer controller, int port)
+    public HostForm(ControllerServer controller, int port, string driverInstallerUrl)
     {
         _controller = controller;
+        _driverInstallerUrl = driverInstallerUrl;
 
         Text = "DuckyPad — Remote Gamepad";
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = true;
-        ClientSize = new Size(680, 510);
-        BackColor = Color.FromArgb(14, 20, 35);
-        ForeColor = Color.FromArgb(238, 243, 255);
+        ClientSize = new Size(720, 585);
+        BackColor = Color.FromArgb(12, 18, 31);
+        ForeColor = Color.FromArgb(240, 244, 255);
         Font = new Font("Segoe UI", 10F, FontStyle.Regular);
 
-        var mascot = new Label
+        Controls.Add(new Label
         {
             Text = "🦆",
             Font = new Font("Segoe UI Emoji", 38F),
             AutoSize = true,
-            Location = new Point(28, 20)
-        };
-        Controls.Add(mascot);
+            Location = new Point(28, 19)
+        });
 
-        var title = new Label
+        Controls.Add(new Label
         {
             Text = "DuckyPad",
             Font = new Font("Segoe UI Semibold", 25F, FontStyle.Bold),
             ForeColor = Color.FromArgb(255, 214, 83),
             AutoSize = true,
-            Location = new Point(96, 31)
-        };
-        Controls.Add(title);
+            Location = new Point(96, 30)
+        });
 
-        var subtitle = MakeLabel(
-            "Your phone becomes a controller. Your PC does the gaming.",
-            31, 100, 620, 26, 11F, Color.FromArgb(172, 185, 210));
-        Controls.Add(subtitle);
+        Controls.Add(MakeLabel(
+            "Your phone becomes a real Xbox-style controller for your PC.",
+            31, 98, 660, 26, 11F, Color.FromArgb(172, 185, 210)));
 
         var card = new Panel
         {
-            Location = new Point(26, 145),
-            Size = new Size(628, 215),
-            BackColor = Color.FromArgb(25, 34, 55)
+            Location = new Point(25, 142),
+            Size = new Size(670, 224),
+            BackColor = Color.FromArgb(24, 34, 54)
         };
         Controls.Add(card);
 
         card.Controls.Add(MakeLabel(
             "1   CONNECT TO THE SAME WI-FI",
-            22, 18, 570, 24, 10F, Color.FromArgb(255, 214, 83)));
-
+            22, 18, 610, 24, 10F, Color.FromArgb(255, 214, 83)));
         card.Controls.Add(MakeLabel(
             "2   OPEN THIS ADDRESS ON YOUR PHONE",
-            22, 56, 570, 24, 10F, Color.FromArgb(190, 204, 228)));
+            22, 55, 610, 24, 10F, Color.FromArgb(190, 204, 228)));
 
         var addresses = GetLocalAddresses()
             .Select(ip => $"http://{ip}:{port}")
@@ -141,72 +147,184 @@ internal sealed class HostForm : Form
         _addressBox = new TextBox
         {
             Text = displayAddress,
-            Location = new Point(22, 86),
-            Size = new Size(440, 54),
+            Location = new Point(22, 84),
+            Size = new Size(490, 62),
             Multiline = true,
             ReadOnly = true,
             BorderStyle = BorderStyle.FixedSingle,
-            BackColor = Color.FromArgb(14, 20, 35),
+            BackColor = Color.FromArgb(12, 18, 31),
             ForeColor = Color.FromArgb(238, 243, 255),
             Font = new Font("Consolas", 10F)
         };
         card.Controls.Add(_addressBox);
 
-        var copyButton = MakeButton("Copy address", 477, 86, 128, 34, false);
+        var copyButton = MakeButton("Copy address", 527, 84, 120, 36, false);
         copyButton.Click += (_, _) =>
         {
-            Clipboard.SetText(_addressBox.Text);
-            copyButton.Text = "Copied!";
+            try
+            {
+                Clipboard.SetText(_addressBox.Text);
+                copyButton.Text = "Copied!";
+            }
+            catch
+            {
+                copyButton.Text = "Copy failed";
+            }
         };
         card.Controls.Add(copyButton);
 
         card.Controls.Add(MakeLabel(
-            "3   ENTER THIS PAIRING PIN ON THE PHONE",
-            22, 151, 420, 24, 10F, Color.FromArgb(190, 204, 228)));
+            "3   ENTER THIS SIX-DIGIT PAIRING PIN",
+            22, 162, 400, 24, 10F, Color.FromArgb(190, 204, 228)));
 
-        var pin = new Label
+        card.Controls.Add(new Label
         {
             Text = controller.Pin,
-            Location = new Point(450, 142),
-            Size = new Size(155, 42),
+            Location = new Point(450, 151),
+            Size = new Size(197, 47),
             TextAlign = ContentAlignment.MiddleCenter,
-            Font = new Font("Consolas", 22F, FontStyle.Bold),
+            Font = new Font("Consolas", 23F, FontStyle.Bold),
             ForeColor = Color.FromArgb(255, 214, 83),
-            BackColor = Color.FromArgb(14, 20, 35)
-        };
-        card.Controls.Add(pin);
+            BackColor = Color.FromArgb(12, 18, 31)
+        });
 
-        _connectionStatus = MakeLabel(
+        _phoneStatus = MakeLabel(
             "●  Waiting for your phone…",
-            30, 384, 600, 32, 12F, Color.FromArgb(255, 214, 83));
-        Controls.Add(_connectionStatus);
+            30, 382, 650, 28, 12F, Color.FromArgb(255, 214, 83));
+        Controls.Add(_phoneStatus);
 
-        var hint = MakeLabel(
-            "Keep this app running. Focus your game window before using the controller.",
-            30, 419, 620, 30, 9F, Color.FromArgb(145, 160, 188));
-        Controls.Add(hint);
+        _deviceStatus = MakeLabel(
+            _controller.GamepadStatus,
+            30, 414, 660, 28, 11F,
+            _controller.IsGamepadReady ? Color.FromArgb(114, 230, 164) : Color.FromArgb(255, 181, 112));
+        Controls.Add(_deviceStatus);
 
-        var openButton = MakeButton("Open controller on this PC", 30, 463, 230, 34, true);
+        Controls.Add(MakeLabel(
+            "The driver is bundled in this EXE. Windows asks for administrator approval once.",
+            30, 444, 660, 24, 9F, Color.FromArgb(145, 160, 188)));
+
+        _driverButton = MakeButton(
+            _controller.IsGamepadReady ? "Controller ready" : "Install / retry driver",
+            25, 480, 188, 38, true);
+        _driverButton.Enabled = !_controller.IsGamepadReady;
+        _driverButton.Click += (_, _) => StartDriverInstaller();
+        Controls.Add(_driverButton);
+
+        var openButton = MakeButton("Open controller here", 225, 480, 176, 38, false);
         openButton.Click += (_, _) =>
             Process.Start(new ProcessStartInfo($"http://127.0.0.1:{port}") { UseShellExecute = true });
         Controls.Add(openButton);
 
-        var exitButton = MakeButton("Exit DuckyPad", 520, 463, 130, 34, false);
+        var testButton = MakeButton("Test gamepad", 413, 480, 130, 38, false);
+        testButton.Click += (_, _) =>
+            Process.Start(new ProcessStartInfo("joy.cpl") { UseShellExecute = true });
+        Controls.Add(testButton);
+
+        var exitButton = MakeButton("Exit", 555, 480, 140, 38, false);
         exitButton.Click += (_, _) => Close();
         Controls.Add(exitButton);
 
-        _timer = new System.Windows.Forms.Timer { Interval = 400 };
+        Controls.Add(MakeLabel(
+            "DuckStation: enable XInput, choose Analog Controller (DualShock), then use Automatic Mapping.",
+            28, 535, 665, 28, 9F, Color.FromArgb(145, 160, 188)));
+
+        _timer = new System.Windows.Forms.Timer { Interval = 1000 };
         _timer.Tick += (_, _) =>
         {
-            _connectionStatus.Text = _controller.IsConnected
-                ? "●  Phone connected — controller is live"
+            _phoneStatus.Text = _controller.IsPhoneConnected
+                ? "●  Phone connected — sending real controller input"
                 : "●  Waiting for your phone…";
-            _connectionStatus.ForeColor = _controller.IsConnected
+            _phoneStatus.ForeColor = _controller.IsPhoneConnected
                 ? Color.FromArgb(114, 230, 164)
                 : Color.FromArgb(255, 214, 83);
+
+            _retryCounter++;
+            if (!_controller.IsGamepadReady && _retryCounter % 3 == 0)
+                _controller.TryConnectGamepad();
+
+            _deviceStatus.Text = _controller.GamepadStatus;
+            _deviceStatus.ForeColor = _controller.IsGamepadReady
+                ? Color.FromArgb(114, 230, 164)
+                : Color.FromArgb(255, 181, 112);
+            _driverButton.Text = _controller.IsGamepadReady
+                ? "Controller ready"
+                : "Install / retry driver";
+            _driverButton.Enabled = !_controller.IsGamepadReady;
         };
         _timer.Start();
         FormClosed += (_, _) => _timer.Stop();
+    }
+
+    private void StartDriverInstaller()
+    {
+        try
+        {
+            var installerPath = ExtractDriverInstaller();
+            if (installerPath is null)
+            {
+                Process.Start(new ProcessStartInfo(_driverInstallerUrl) { UseShellExecute = true });
+                _deviceStatus.Text = "The bundled installer was unavailable. Opened the official driver release page.";
+                return;
+            }
+
+            Process.Start(new ProcessStartInfo(installerPath)
+            {
+                UseShellExecute = true,
+                Verb = "runas"
+            });
+            _deviceStatus.Text = "Complete the ViGEmBus setup window. DuckyPad will retry the connection automatically.";
+        }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        {
+            _deviceStatus.Text = "Driver setup was cancelled. The virtual controller is not installed.";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"The controller driver installer could not be started.\n\n{ex.Message}",
+                "DuckyPad",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+        }
+    }
+
+    private static string? ExtractDriverInstaller()
+    {
+        using var source = Assembly.GetExecutingAssembly()
+            .GetManifestResourceStream(DriverResourceName);
+        if (source is null) return null;
+
+        var directory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "DuckyPad",
+            "Drivers");
+        Directory.CreateDirectory(directory);
+
+        var destination = Path.Combine(directory, "ViGEmBus-1.22.0-Setup.exe");
+        using var target = File.Create(destination);
+        source.CopyTo(target);
+        return destination;
+    }
+
+    internal static string PrepareWebRoot()
+    {
+        var webRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "DuckyPad",
+            "wwwroot");
+        Directory.CreateDirectory(webRoot);
+
+        ExtractEmbeddedFile("DuckyPad.Web.index.html", Path.Combine(webRoot, "index.html"));
+        ExtractEmbeddedFile("DuckyPad.Web.duck.svg", Path.Combine(webRoot, "duck.svg"));
+        return webRoot;
+    }
+
+    private static void ExtractEmbeddedFile(string resourceName, string destination)
+    {
+        using var source = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName)
+            ?? throw new InvalidOperationException($"Embedded resource {resourceName} is missing.");
+        using var target = File.Create(destination);
+        source.CopyTo(target);
     }
 
     private static Label MakeLabel(
@@ -239,28 +357,10 @@ internal sealed class HostForm : Form
             Cursor = Cursors.Hand
         };
         button.FlatAppearance.BorderSize = 0;
+        button.FlatAppearance.MouseOverBackColor = primary
+            ? Color.FromArgb(255, 224, 121)
+            : Color.FromArgb(48, 63, 94);
         return button;
-    }
-
-    internal static string PrepareWebRoot()
-    {
-        var webRoot = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "DuckyPad",
-            "wwwroot");
-        Directory.CreateDirectory(webRoot);
-
-        ExtractEmbeddedFile("DuckyPad.Web.index.html", Path.Combine(webRoot, "index.html"));
-        ExtractEmbeddedFile("DuckyPad.Web.duck.svg", Path.Combine(webRoot, "duck.svg"));
-        return webRoot;
-    }
-
-    private static void ExtractEmbeddedFile(string resourceName, string destination)
-    {
-        using var source = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName)
-            ?? throw new InvalidOperationException($"Embedded resource {resourceName} is missing.");
-        using var target = File.Create(destination);
-        source.CopyTo(target);
     }
 
     private static IEnumerable<IPAddress> GetLocalAddresses()
