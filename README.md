@@ -4,7 +4,7 @@
 
 DuckyPad is a free, open-source local-network companion: the Windows app hosts a responsive controller page, and your phone opens that page in its browser. No account, cloud relay, or mobile app-store install is needed.
 
-[![Build Windows app](https://github.com/mrcuriousmind3-web/DuckyPad/actions/workflows/build.yml/badge.svg)](https://github.com/mrcuriousmind3-web/DuckyPad/actions/workflows/build.yml)
+[![Build Windows app](https://github.com/mrcuriousmind3-web/DuckyPad/actions/workflows/build.yml/badge.svg)](https://github.com/mrcuriousmind3-web/DuckyPad/actions/workflows/build.yml) · [Website](https://mrcuriousmind3-web.github.io/DuckyPad/)
 
 ## Features
 
@@ -14,6 +14,10 @@ DuckyPad is a free, open-source local-network companion: the Windows app hosts a
 - Self-contained Windows x64 companion build; no separate .NET runtime install required
 - Original DuckyPad duck mascot and dark, touch-first interface
 - No account, telemetry service, subscription, or cloud server
+
+## Website
+
+Visit the [DuckyPad website](https://mrcuriousmind3-web.github.io/DuckyPad/) for downloads, setup instructions, and DuckStation controls.
 
 ## Download
 

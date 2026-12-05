@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="description" content="DuckyPad turns your phone into a wireless touch controller for your Windows PC. Free, open source, and DuckStation-ready.">
+  <meta property="og:title" content="DuckyPad — Your phone. Your gamepad.">
+  <meta property="og:description" content="A free Wi-Fi remote gamepad for your PC, with a DuckStation profile and a very enthusiastic duck.">
+  <meta property="og:type" content="website">
+  <title>DuckyPad — Your phone. Your gamepad.</title>
+  <link rel="icon" href="./duck.svg" type="image/svg+xml">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1120;
+      --panel: #121d31;
+      --panel2: #1a2942;
+      --ink: #f6f8ff;
+      --muted: #a0b0cb;
+      --yellow: #ffd653;
+      --orange: #ffad43;
+      --green: #72e6a4;
+      --line: rgba(193,211,242,.13);
+      --max: 1120px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; background: var(--bg); }
+    body {
+      margin: 0; color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(ellipse at 15% 0%, rgba(255,214,83,.12), transparent 35rem),
+        radial-gradient(ellipse at 95% 28%, rgba(78,128,208,.13), transparent 33rem),
+        var(--bg);
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; }
+    .wrap { width: min(var(--max), calc(100% - 44px)); margin: 0 auto; }
+    .nav { height: 84px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 900; font-size: 19px; letter-spacing: -.5px; }
+    .brand img { width: 48px; height: 48px; }
+    .brand span { color: var(--yellow); }
+    .navlinks { display: flex; align-items: center; gap: 28px; color: var(--muted); font-size: 13px; font-weight: 700; }
+    .navlinks a:hover, .footer a:hover { color: var(--yellow); }
+    .nav-cta { border: 1px solid rgba(255,214,83,.38); border-radius: 999px; padding: 10px 16px; color: var(--yellow); }
+    .hero { display: grid; grid-template-columns: 1.08fr .92fr; align-items: center; gap: 32px; padding: 74px 0 80px; min-height: 600px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--yellow); font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .18em; }
+    .eyebrow:before { content: ""; width: 24px; height: 2px; background: var(--yellow); border-radius: 5px; }
+    h1 { margin: 19px 0 18px; max-width: 680px; font-size: clamp(48px, 7vw, 82px); letter-spacing: -5px; line-height: .98; }
+    h1 em { color: var(--yellow); font-style: normal; }
+    .lead { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.7; max-width: 555px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 0 20px; border-radius: 13px; font-size: 13px; font-weight: 900; transition: transform .18s, filter .18s; }
+    .btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
+    .primary { color: #20283a; background: linear-gradient(135deg, var(--yellow), var(--orange)); box-shadow: 0 10px 28px rgba(255,190,66,.16); }
+    .secondary { border: 1px solid var(--line); background: rgba(22,34,56,.75); color: var(--ink); }
+    .meta { margin-top: 17px; color: #8195b5; font-size: 11px; }
+    .hero-art { position: relative; min-height: 445px; display: grid; place-items: center; }
+    .glow { position: absolute; width: 78%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255,214,83,.18), rgba(255,214,83,.02) 60%, transparent 71%); filter: blur(3px); }
+    .mascot-card { position: relative; width: min(100%, 420px); padding: 30px 25px 22px; border: 1px solid rgba(255,255,255,.14); border-radius: 32px; background: linear-gradient(145deg, rgba(30,46,74,.94), rgba(16,26,45,.94)); box-shadow: 0 34px 90px rgba(0,0,0,.35); transform: rotate(2deg); }
+    .mascot-card:before { content: ""; position: absolute; inset: 10px; border: 1px solid rgba(255,255,255,.05); border-radius: 24px; pointer-events: none; }
+    .mascot { position: relative; display: block; width: min(72%, 255px); margin: 4px auto 14px; filter: drop-shadow(0 17px 22px rgba(0,0,0,.27)); }
+    .mascot-caption { text-align: center; font-weight: 950; font-size: 24px; letter-spacing: -1px; }
+    .mascot-caption span { color: var(--yellow); }
+    .mascot-sub { color: var(--muted); text-align: center; margin-top: 5px; font-size: 11px; }
+    .float-chip { position: absolute; border: 1px solid var(--line); border-radius: 14px; background: rgba(18,29,49,.96); box-shadow: 0 12px 30px rgba(0,0,0,.22); padding: 12px 14px; font-size: 11px; font-weight: 850; }
+    .chip-one { left: -5px; top: 59px; transform: rotate(-5deg); }
+    .chip-two { right: -15px; bottom: 62px; transform: rotate(4deg); }
+    .chip-emoji { margin-right: 5px; }
+    .section { padding: 78px 0; border-top: 1px solid rgba(190,208,240,.08); }
+    .section-head { max-width: 660px; margin: 0 auto 37px; text-align: center; }
+    .section-head h2 { margin: 13px 0 11px; font-size: clamp(29px, 4vw, 43px); letter-spacing: -1.8px; }
+    .section-head p { margin: 0; color: var(--muted); line-height: 1.7; font-size: 14px; }
+    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+    .feature { min-height: 180px; padding: 23px; border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(145deg, rgba(23,36,59,.91), rgba(16,26,44,.91)); }
+    .feature-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px; background: rgba(255,214,83,.12); font-size: 20px; }
+    .feature h3 { margin: 18px 0 8px; font-size: 16px; }
+    .feature p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+    .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
+    .setup-card { padding: 26px; border: 1px solid var(--line); border-radius: 22px; background: rgba(18,29,49,.8); }
+    .setup-card h3 { margin: 0 0 18px; font-size: 18px; }
+    .steps { display: grid; gap: 16px; }
+    .step { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start; }
+    .num { width: 28px; height: 28px; display: grid; place-items: center; background: rgba(255,214,83,.13); color: var(--yellow); border-radius: 9px; font-size: 12px; font-weight: 950; }
+    .step strong { display: block; font-size: 13px; margin: 2px 0 4px; }
+    .step p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .key-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .key-table td { padding: 11px 5px; border-bottom: 1px solid var(--line); color: var(--muted); }
+    .key-table td:last-child { color: var(--yellow); text-align: right; font-family: ui-monospace, Consolas, monospace; font-weight: 900; }
+    .key-table tr:last-child td { border-bottom: 0; }
+    .notice { margin-top: 16px; padding: 14px 16px; border: 1px solid rgba(255,214,83,.19); border-radius: 13px; background: rgba(255,214,83,.06); color: #c4cde0; font-size: 11px; line-height: 1.7; }
+    .download { padding: 36px; border: 1px solid rgba(255,214,83,.24); border-radius: 26px; background: radial-gradient(circle at 100% 0%, rgba(255,214,83,.12), transparent 42%), linear-gradient(145deg, #1b2a45, #121d31); display: flex; gap: 25px; align-items: center; justify-content: space-between; }
+    .download h2 { margin: 8px 0; font-size: clamp(26px, 4vw, 38px); letter-spacing: -1.5px; }
+    .download p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .download-actions { flex-shrink: 0; display: flex; flex-direction: column; gap: 9px; align-items: stretch; }
+    .download-actions .btn { min-width: 185px; }
+    .faq { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    details { border: 1px solid var(--line); border-radius: 15px; background: rgba(18,29,49,.65); padding: 17px 18px; }
+    summary { cursor: pointer; font-size: 12px; font-weight: 850; }
+    details p { margin: 12px 0 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+    .footer { padding: 30px 0 38px; border-top: 1px solid rgba(190,208,240,.08); display: flex; justify-content: space-between; gap: 20px; color: #7e92b2; font-size: 11px; }
+    .footer-links { display: flex; gap: 17px; }
+    .footbrand { color: var(--yellow); font-weight: 900; }
+    @media (max-width: 760px) {
+      .wrap { width: min(var(--max), calc(100% - 30px)); }
+      .nav { height: 72px; }
+      .navlinks { gap: 13px; font-size: 11px; }
+      .navlinks a:not(.nav-cta) { display: none; }
+      .hero { grid-template-columns: 1fr; padding: 48px 0 60px; gap: 5px; }
+      h1 { letter-spacing: -3px; }
+      .hero-art { min-height: 370px; }
+      .mascot-card { width: min(84%, 370px); }
+      .chip-one { left: 0; top: 35px; } .chip-two { right: 0; bottom: 38px; }
+      .features { grid-template-columns: 1fr 1fr; }
+      .setup-grid { grid-template-columns: 1fr; }
+      .download { display: block; padding: 27px; }
+      .download-actions { align-items: stretch; margin-top: 22px; }
+      .faq { grid-template-columns: 1fr; }
+      .footer { flex-direction: column; }
+    }
+    @media (max-width: 460px) {
+      .features { grid-template-columns: 1fr; }
+      .hero-art { min-height: 330px; }
+      .mascot-card { width: 82%; padding: 23px 18px 20px; }
+      .mascot { width: 68%; }
+      .download-actions { display: grid; grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *:before, *:after { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="wrap nav">
+    <a class="brand" href="#top"><img src="./duck.svg" alt=""><span>DUCKY</span>PAD</a>
+    <nav class="navlinks" aria-label="Main navigation">
+      <a href="#features">Features</a>
+      <a href="#setup">How it works</a>
+      <a href="#duckstation">DuckStation</a>
+      <a class="nav-cta" href="#download">Get DuckyPad ↗</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="wrap hero">
+      <div>
+        <div class="eyebrow">A tiny duck. A big controller energy.</div>
+        <h1>Your phone.<br>Your <em>gamepad.</em></h1>
+        <p class="lead">Turn your phone or tablet into a wireless touch controller for your Windows PC. No account, no subscription, no extra mobile app. Just DuckyPad and your Wi-Fi.</p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/latest/DuckyPad.exe">↓ Download for Windows</a>
+          <a class="btn secondary" href="https://github.com/mrcuriousmind3-web/DuckyPad">View source on GitHub ↗</a>
+        </div>
+        <div class="meta">Free &amp; open source · Windows 10/11 x64 · Self-contained EXE</div>
+      </div>
+      <div class="hero-art" aria-label="DuckyPad duck mascot">
+        <div class="glow"></div>
+        <div class="float-chip chip-one"><span class="chip-emoji">📶</span> Local Wi-Fi connection</div>
+        <div class="mascot-card">
+          <img class="mascot" src="./duck.svg" alt="DuckyPad's yellow duck mascot">
+          <div class="mascot-caption">QUACK. <span>CONNECT.</span> PLAY.</div>
+          <div class="mascot-sub">Your new favourite co-op companion (even in single player).</div>
+        </div>
+        <div class="float-chip chip-two"><span class="chip-emoji">🎮</span> PC + DuckStation profiles</div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="eyebrow">Made for the couch</div>
+          <h2>Everything you need. Nothing you don't.</h2>
+          <p>A touch-first controller that runs in your phone browser and talks directly to the DuckyPad app on your PC.</p>
+        </div>
+        <div class="features">
+          <article class="feature"><div class="feature-icon">🕹️</div><h3>Full touch layout</h3><p>Dual virtual sticks, D-pad, face buttons, bumpers, triggers, Start and Select.</p></article>
+          <article class="feature"><div class="feature-icon">📡</div><h3>Same-Wi-Fi pairing</h3><p>Connect your phone and PC on the same network using a six-digit PIN shown by the desktop app.</p></article>
+          <article class="feature"><div class="feature-icon">🦆</div><h3>DuckStation profile</h3><p>Use the included PlayStation-style keyboard profile and map its keys in DuckStation.</p></article>
+          <article class="feature"><div class="feature-icon">⚡</div><h3>Standalone Windows app</h3><p>The companion is published as a self-contained EXE. No separate .NET runtime install.</p></article>
+          <article class="feature"><div class="feature-icon">🔒</div><h3>Local by design</h3><p>Control traffic stays on your home network. No account or cloud relay is part of the setup.</p></article>
+          <article class="feature"><div class="feature-icon">🆓</div><h3>Free and open source</h3><p>See the code, build it yourself, and help the little duck get better.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="setup">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="eyebrow">Three little steps</div>
+          <h2>Ready, set, quack.</h2>
+          <p>The public website explains the app. Your actual controller opens at a private local address shown by the Windows companion.</p>
+        </div>
+        <div class="setup-grid">
+          <article class="setup-card">
+            <h3>Connect your phone</h3>
+            <div class="steps">
+              <div class="step"><div class="num">1</div><div><strong>Run DuckyPad on your PC</strong><p>Download the EXE, open it, and allow it through Windows Firewall on your private network if prompted.</p></div></div>
+              <div class="step"><div class="num">2</div><div><strong>Open the local address</strong><p>Connect both devices to the same Wi-Fi, then type the address shown in the desktop app into your phone browser.</p></div></div>
+              <div class="step"><div class="num">3</div><div><strong>Pair and play</strong><p>Enter the six-digit PIN from your PC. Keep the game window focused and tap the controller.</p></div></div>
+            </div>
+          </article>
+          <article class="setup-card" id="duckstation">
+            <h3>DuckStation key profile</h3>
+            <table class="key-table" aria-label="DuckStation controls">
+              <tr><td>Left stick</td><td>W A S D</td></tr>
+              <tr><td>Right stick</td><td>T F G H</td></tr>
+              <tr><td>D-pad</td><td>↑ ↓ ← →</td></tr>
+              <tr><td>Cross / Circle</td><td>K / L</td></tr>
+              <tr><td>Square / Triangle</td><td>J / I</td></tr>
+              <tr><td>L1 / R1</td><td>Q / E</td></tr>
+              <tr><td>L2 / R2</td><td>1 / 3</td></tr>
+              <tr><td>Start / Select</td><td>Enter / Backspace</td></tr>
+            </table>
+            <div class="notice">In DuckStation, open Settings → Controllers and bind each control to the matching key. Both touch sticks send digital directions, not analog axis values.</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="download">
+      <div class="wrap">
+        <div class="download">
+          <div>
+            <div class="eyebrow">Bring home the duck</div>
+            <h2>Let's get you playing.</h2>
+            <p>Download the Windows companion, open it, then use the local link it shows on your phone.</p>
+          </div>
+          <div class="download-actions">
+            <a class="btn primary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/latest/DuckyPad.exe">↓ DuckyPad.exe</a>
+            <a class="btn secondary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/latest/DuckyPad-win-x64.zip">↓ ZIP package</a>
+            <a class="btn secondary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/latest/DuckyPad.exe.sha256">SHA-256 checksum</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="eyebrow">A few quick answers</div>
+          <h2>Before you quack off.</h2>
+        </div>
+        <div class="faq">
+          <details><summary>Does the phone need an app installed?</summary><p>No. Open the local address shown by the DuckyPad Windows app in your phone's browser.</p></details>
+          <details><summary>Does it work with every PC game?</summary><p>The first version sends keyboard presses. Games that accept keyboard input can use it. Titles that only accept a physical XInput or DirectInput controller are not supported yet.</p></details>
+          <details><summary>Does it work with DuckStation?</summary><p>Yes, using its keyboard bindings. Pick the DuckStation profile and map the keys shown above in Settings → Controllers.</p></details>
+          <details><summary>Why can't I use this public website as the controller?</summary><p>The phone controller must connect to the PC app running on your own network. The public site is the project home and download page; the private controller page is served by your PC companion.</p></details>
+          <details><summary>Is it really free?</summary><p>Yes. DuckyPad is open source under the MIT license. There is no subscription or paid feature.</p></details>
+          <details><summary>Is it safe to open the port to the internet?</summary><p>No. Keep the app on a trusted private Wi-Fi network and do not expose or forward its local port to the public internet.</p></details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap footer">
+    <div><span class="footbrand">🦆 DuckyPad</span> · Free, open source, and slightly quackers.</div>
+    <div class="footer-links">
+      <a href="https://github.com/mrcuriousmind3-web/DuckyPad">GitHub</a>
+      <a href="https://github.com/mrcuriousmind3-web/DuckyPad/releases">Releases</a>
+      <a href="https://github.com/mrcuriousmind3-web/DuckyPad/blob/main/LICENSE">MIT License</a>
+    </div>
+  </footer>
+</body>
+</html>
