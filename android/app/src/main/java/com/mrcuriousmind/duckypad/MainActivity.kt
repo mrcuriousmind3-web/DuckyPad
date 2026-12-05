@@ -373,6 +373,11 @@ class MainActivity : Activity() {
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 
+    override fun onPause() {
+        controllerView?.releaseAll()
+        super.onPause()
+    }
+
     @Deprecated("Use the system back gesture")
     override fun onBackPressed() {
         if (connected) {
