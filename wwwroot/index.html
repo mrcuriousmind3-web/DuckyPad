@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#0b1220">
   <meta name="description" content="DuckyPad — a real virtual gamepad controlled from your phone.">
   <title>DuckyPad — Touch Gamepad</title>
-  <link rel="icon" type="image/svg+xml" href="/app-icon.svg?v=3">
-  <link rel="icon" type="image/png" sizes="180x180" href="/apple-touch-icon.png?v=3">
-  <link rel="shortcut icon" href="/apple-touch-icon.png?v=3">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3">
-  <link rel="manifest" href="/site.webmanifest?v=3">
+  <link rel="icon" type="image/svg+xml" href="/app-icon.svg?v=4">
+  <link rel="icon" type="image/png" sizes="180x180" href="/apple-touch-icon.png?v=4">
+  <link rel="shortcut icon" href="/apple-touch-icon.png?v=4">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=4">
+  <link rel="manifest" href="/site.webmanifest?v=4">
   <meta name="application-name" content="DuckyPad">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -166,7 +166,7 @@
     .deck.retro .face-pad { width: min(45vw, 236px); }
     .deck.retro .face { font-size: clamp(21px, 6vw, 29px); }
     /* iPad and other large touch screens: landscape, edge-anchored controls. */
-    @media (min-width: 700px) and (orientation: landscape) and (any-pointer: coarse) {
+    @media (min-width: 700px) and (orientation: landscape) {
       .shell { width: 100%; max-width: 1500px; padding: max(8px, env(safe-area-inset-top)) clamp(18px, 3vw, 48px) max(8px, env(safe-area-inset-bottom)); }
       .topbar { margin-bottom: 7px; }
       .brand img { width: 37px; height: 37px; }
@@ -202,7 +202,7 @@
       .deck.ipad-layout > .utilities { flex: 0 0 auto; margin: 0; }
       .footer { margin-top: 6px; font-size: 9px; }
     }
-    @media (min-width: 700px) and (orientation: landscape) and (any-pointer: coarse) and (max-height: 650px) {
+    @media (min-width: 700px) and (orientation: landscape) and (max-height: 650px) {
       .deck.ipad-layout { min-height: calc(100svh - 142px); padding-top: 7px; padding-bottom: 7px; gap: 5px; }
       .deck.ipad-layout .shoulder { min-height: 36px; }
       .deck.ipad-layout .stick { width: clamp(120px, 18vh, 164px); height: clamp(120px, 18vh, 164px); }
@@ -256,7 +256,7 @@
     }
 
     /* Full-viewport tablet layout: all controls remain inside the visible iPad screen. */
-    @media (min-width: 700px) and (orientation: landscape) and (any-pointer: coarse) {
+    @media (min-width: 700px) and (orientation: landscape) {
       html, body { width: 100%; height: 100%; min-height: 100%; overflow: hidden; }
       body { min-height: 100svh; }
       .shell {
@@ -347,12 +347,22 @@
       }
       .footer { display: none; }
     }
-    @media (min-width: 700px) and (orientation: landscape) and (any-pointer: coarse) and (max-height: 650px) {
+    @media (min-width: 700px) and (orientation: landscape) and (max-height: 650px) {
       .deck.ipad-layout .shoulder { min-height: 30px; }
       .deck.ipad-layout .stick { width: clamp(100px, 17vh, 148px); height: clamp(100px, 17vh, 148px); }
       .deck.ipad-layout .right-stick-block .stick { width: clamp(84px, 13vh, 124px); height: clamp(84px, 13vh, 124px); }
       .deck.ipad-layout .dpad { width: clamp(94px, 15vh, 132px); height: clamp(94px, 15vh, 132px); }
       .deck.ipad-layout .face-pad { width: clamp(112px, 17vh, 152px); }
+    }
+    /* iPadOS may report a fine pointer when a trackpad is attached.
+       Use viewport geometry, not any-pointer, for the tablet landscape layout. */
+    @media (min-width: 700px) and (orientation: landscape) {
+      .deck.ipad-layout .play-area { min-height: 0; }
+      .deck.ipad-layout .side,
+      .deck.ipad-layout .face-wrap,
+      .deck.ipad-layout .right-stick-block { min-width: 0; }
+      .deck.ipad-layout .face-pad { max-width: 100%; }
+      .deck.ipad-layout .utilities { flex-wrap: wrap; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; }
@@ -369,7 +379,7 @@
           <div class="brand-tag">Your phone. Your gamepad.</div>
         </div>
       </div>
-      <div class="live-pill" id="livePill"><span class="dot"></span><span id="liveText">Not paired</span><span class="rtt-sep">·</span><span class="rtt" id="latencyText">RTT —</span></div>
+      <div class="live-pill" id="livePill"><span class="dot"></span><span id="liveText">Not paired</span><span class="rtt-sep">·</span><span class="rtt" id="latencyText">NET —</span></div>
     </header>
 
     <section class="pair-screen panel" id="pairScreen">
@@ -564,7 +574,7 @@
 
     function startLatencyMonitor() {
       stopLatencyMonitor();
-      latencyText.textContent = 'RTT …';
+      latencyText.textContent = 'NET …';
       pingTimer = window.setInterval(() => {
         if (paired && socket && socket.readyState === WebSocket.OPEN)
           send({ type: 'ping', id: performance.now() });
@@ -575,7 +585,7 @@
       if (pingTimer !== null) window.clearInterval(pingTimer);
       pingTimer = null;
       latencySamples.length = 0;
-      latencyText.textContent = 'RTT —';
+      latencyText.textContent = 'NET —';
     }
 
     function connect(pin, retry = false) {
@@ -625,7 +635,7 @@
           const median = sorted.length % 2
             ? sorted[middle]
             : (sorted[middle - 1] + sorted[middle]) / 2;
-          latencyText.textContent = 'RTT ' + median.toFixed(1) + ' ms';
+          latencyText.textContent = 'NET ' + median.toFixed(1) + ' ms';
           return;
         }
 
