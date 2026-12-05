@@ -32,8 +32,9 @@ Get the latest **DuckyPad.exe** from the [Releases page](https://github.com/mrcu
 4. Choose one connection mode in the Android app:
    - **Wi-Fi:** connect both devices to the same Wi-Fi network and use the Windows app's **Wi-Fi** address.
    - **USB cable:** connect the phone with a data-capable USB cable, enable **USB tethering** in Android's Hotspot & tethering settings, and use the **USB tethering** address shown in the Windows app. Windows should detect the phone as a USB/RNDIS Ethernet adapter. The Windows address list refreshes automatically.
-5. Enter the matching PC address and six-digit PIN in the Android app.
-6. In Windows, you can verify the new device with **Test gamepad** (opens the Windows Game Controllers panel).
+5. In the Android app, choose the same mode and enter the matching PC address plus the six-digit PIN. You can paste the entire address list copied from Windows; the Android app selects the Wi-Fi or USB-tethering line for the active mode.
+6. If Windows Firewall blocks the connection, allow **DuckyPad.exe** on the network profile Windows assigned to that link. USB tethering adapters may be classified as a Public network by Windows, even though the cable is directly connected to your phone.
+7. In Windows, you can verify the new device with **Test gamepad** (opens the Windows Game Controllers panel).
 
 The app runs as a normal user. Only the driver installer requests administrator approval, because Windows requires elevation to add a virtual controller driver. The driver is a system component and may remain installed if you later delete DuckyPad.exe.
 
@@ -68,7 +69,7 @@ Download the free [DuckyPad Android APK](https://github.com/mrcuriousmind3-web/D
 - **Wi-Fi:** keep the phone and PC on the same Wi-Fi and enter the PC's Wi-Fi address.
 - **USB cable:** use a data-capable USB cable, enable **USB tethering** on Android (Settings → Hotspot & tethering → USB tethering; exact wording varies by device), and enter the **USB tethering** / RNDIS address listed in the Windows companion. This is a direct wired network link over USB tethering, not ADB and not a raw USB HID connection. No Android platform-tools install is needed.
 
-Both modes use the same local WebSocket controller protocol and six-digit PIN. USB tethering can avoid Wi-Fi interference and may reduce network jitter, but it cannot guarantee a particular end-to-end input latency. The Windows companion still creates the virtual Xbox controller. Android may ask you to allow installation from your browser or file manager.
+Both Android modes use the same local WebSocket controller protocol and six-digit PIN. USB mode is wired USB tethering/RNDIS networking, not a custom USB HID/serial driver and not ADB forwarding. It can avoid Wi-Fi radio interference and may reduce network jitter, but it cannot guarantee a particular end-to-end input latency. The iPhone/iPad Home Screen web app remains Wi-Fi only. The Windows companion still creates the virtual Xbox controller. Android may ask you to allow installation from your browser or file manager.
 
 ## iPad layout
 
