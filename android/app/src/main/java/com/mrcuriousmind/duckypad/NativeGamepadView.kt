@@ -360,6 +360,7 @@ class NativeGamepadView(
             MotionEvent.ACTION_CANCEL -> {
                 releaseAll()
                 return true
+            }
         }
         return true
     }
