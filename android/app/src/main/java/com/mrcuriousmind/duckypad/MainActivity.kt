@@ -262,7 +262,7 @@ class MainActivity : Activity() {
         ).apply { topMargin = dp(17) })
         pinInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) {
-                connectToPc(addressInput.text.toString(), pinInput.text.toString())
+                connectToPc(addressInput.text.toString(), pinInput.text.toString(), connectionMode)
                 true
             } else false
         }
@@ -299,9 +299,13 @@ class MainActivity : Activity() {
         }
 
         var address = rawAddress.trim()
-            .removePrefix("http://")
-            .removePrefix("https://")
-            .trimEnd('/')
+        address = when {
+            address.contains("http://", ignoreCase = true) ->
+                address.substringAfter("http://", address).trim()
+            address.contains("https://", ignoreCase = true) ->
+                address.substringAfter("https://", address).trim()
+            else -> address
+        }.trimEnd('/')
         if (address.isBlank()) {
             Toast.makeText(this, "Enter the PC address shown in DuckyPad.", Toast.LENGTH_LONG).show()
             return
