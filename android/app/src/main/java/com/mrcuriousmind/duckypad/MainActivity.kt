@@ -32,7 +32,7 @@ class MainActivity : Activity() {
     private val background = Color.rgb(10, 16, 29)
     private val card = Color.rgb(20, 31, 51)
     private val yellow = Color.rgb(255, 214, 83)
-    private val text = Color.rgb(244, 247, 255)
+    private val brightInk = Color.rgb(244, 247, 255)
     private val muted = Color.rgb(153, 170, 198)
 
     private val handler = Handler(Looper.getMainLooper())
@@ -82,13 +82,13 @@ class MainActivity : Activity() {
             setPadding(dp(24), dp(24), dp(24), dp(22))
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(17, 29, 49), background)
+                intArrayOf(Color.rgb(17, 29, 49), this@MainActivity.background)
             )
         }
 
         val scroll = ScrollView(this).apply {
             isFillViewport = true
-            setBackgroundColor(background)
+            setBackgroundColor(this@MainActivity.background)
             addView(root, ScrollView.LayoutParams(
                 ScrollView.LayoutParams.MATCH_PARENT,
                 ScrollView.LayoutParams.WRAP_CONTENT
@@ -148,7 +148,7 @@ class MainActivity : Activity() {
                 android.text.InputType.TYPE_TEXT_VARIATION_URI
             imeOptions = EditorInfo.IME_ACTION_NEXT
             textSize = 15f
-            setTextColor(text)
+            setTextColor(brightInk)
             setHintTextColor(Color.rgb(112, 130, 158))
             setPadding(dp(14), dp(12), dp(14), dp(12))
             background = rounded(Color.rgb(10, 19, 34), dp(12), Color.rgb(55, 75, 108))
@@ -166,7 +166,7 @@ class MainActivity : Activity() {
             textSize = 17f
             letterSpacing = .18f
             gravity = Gravity.CENTER
-            setTextColor(text)
+            setTextColor(brightInk)
             setHintTextColor(Color.rgb(112, 130, 158))
             setPadding(dp(14), dp(10), dp(14), dp(10))
             background = rounded(Color.rgb(10, 19, 34), dp(12), Color.rgb(55, 75, 108))
