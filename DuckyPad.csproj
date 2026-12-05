@@ -19,6 +19,9 @@
     <PackageReference Include="Nefarius.ViGEm.Client" Version="1.21.256" />
     <EmbeddedResource Include="wwwroot\index.html" LogicalName="DuckyPad.Web.index.html" />
     <EmbeddedResource Include="wwwroot\duck.svg" LogicalName="DuckyPad.Web.duck.svg" />
+    <EmbeddedResource Include="wwwroot\app-icon.svg" LogicalName="DuckyPad.Web.app-icon.svg" />
+    <EmbeddedResource Include="wwwroot\apple-touch-icon.png" LogicalName="DuckyPad.Web.apple-touch-icon.png" />
+    <EmbeddedResource Include="wwwroot\site.webmanifest" LogicalName="DuckyPad.Web.site.webmanifest" />
     <EmbeddedResource Include="driver\ViGEmBus_1.22.0_x64_x86_arm64.exe"
                       LogicalName="DuckyPad.DriverInstaller.exe"
                       Condition="Exists('driver\ViGEmBus_1.22.0_x64_x86_arm64.exe')" />
