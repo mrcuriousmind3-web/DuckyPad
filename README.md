@@ -11,11 +11,13 @@ DuckyPad is a free, open-source local-network controller. The Windows companion 
 - Virtual Xbox 360 / XInput gamepad visible to Windows games and emulators
 - Real analog left and right sticks, D-pad, face buttons, bumpers, triggers, Start, Select, and stick clicks
 - DuckStation profile changes the on-screen face labels to PlayStation symbols
+- iPad Wide landscape layout anchors the D-pad and left stick on the left, action buttons and right stick on the right, and shoulders at the top corners
 - Classic / retro touch layout enlarges the D-pad and face buttons and hides the right stick
 - Responsive phone interface with multi-touch and landscape support
 - Same-Wi-Fi pairing with a six-digit PIN
 - Self-contained Windows x64 EXE; no separate .NET runtime install
 - Official ViGEmBus driver installer is embedded in the EXE and launched only with your approval
+- Low-overhead WebSocket input path, change-only analog updates, TCP no-delay, and live network RTT readout
 - No account, cloud relay, telemetry service, or subscription
 
 ## Download and first run
@@ -44,6 +46,10 @@ DuckyPad appears as a virtual **Xbox 360 Controller**. It sends true analog axes
 6. Choose **DuckStation / PS1** on the phone to show PlayStation-style symbols, then play.
 
 The phone's Cross (×) is sent as Xbox A, Circle (○) as Xbox B, Square (□) as Xbox X, and Triangle (△) as Xbox Y. DuckStation's automatic mapping handles that controller layout. No keyboard keys need to be assigned.
+
+## iPad layout
+
+On iPad, DuckyPad automatically selects **iPad Wide** when it detects iPadOS. Rotate the iPad to landscape for the intended layout: the D-pad and left stick sit in the left thumb zone, the right stick and face buttons sit in the right thumb zone, and the L/R shoulder controls sit along the top edges. The layout respects the iPad safe-area insets. You can still switch to Dual sticks or Classic in the touch layout selector.
 
 ## Classic layout for older games
 
