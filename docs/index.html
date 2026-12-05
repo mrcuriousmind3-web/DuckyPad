@@ -145,12 +145,12 @@
       <div>
         <div class="eyebrow">A tiny duck. A big controller energy.</div>
         <h1>Your phone.<br>Your <em>gamepad.</em></h1>
-        <p class="lead">Turn your phone or tablet into a wireless touch controller for your Windows PC. No account, no subscription, no extra mobile app. Just DuckyPad and your Wi-Fi.</p>
+        <p class="lead">Turn your phone or tablet into a real wireless Xbox-style gamepad for Windows. True analog sticks, classic controls, DuckStation support, and no mobile app to install.</p>
         <div class="actions">
           <a class="btn primary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/latest/DuckyPad.exe">↓ Download for Windows</a>
           <a class="btn secondary" href="https://github.com/mrcuriousmind3-web/DuckyPad">View source on GitHub ↗</a>
         </div>
-        <div class="meta">Free &amp; open source · Windows 10/11 x64 · Self-contained EXE</div>
+        <div class="meta">Free &amp; open source · Windows 10/11 x64 · Driver installer bundled in the EXE</div>
       </div>
       <div class="hero-art" aria-label="DuckyPad duck mascot">
         <div class="glow"></div>
@@ -172,12 +172,12 @@
           <p>A touch-first controller that runs in your phone browser and talks directly to the DuckyPad app on your PC.</p>
         </div>
         <div class="features">
-          <article class="feature"><div class="feature-icon">🕹️</div><h3>Full touch layout</h3><p>Dual virtual sticks, D-pad, face buttons, bumpers, triggers, Start and Select.</p></article>
+          <article class="feature"><div class="feature-icon">🕹️</div><h3>Real analog controls</h3><p>True left and right stick axes, responsive D-pad, face buttons, bumpers, triggers, Start and Select.</p></article>
           <article class="feature"><div class="feature-icon">📡</div><h3>Same-Wi-Fi pairing</h3><p>Connect your phone and PC on the same network using a six-digit PIN shown by the desktop app.</p></article>
-          <article class="feature"><div class="feature-icon">🦆</div><h3>DuckStation profile</h3><p>Use the included PlayStation-style keyboard profile and map its keys in DuckStation.</p></article>
-          <article class="feature"><div class="feature-icon">⚡</div><h3>Standalone Windows app</h3><p>The companion is published as a self-contained EXE. No separate .NET runtime install.</p></article>
+          <article class="feature"><div class="feature-icon">🦆</div><h3>DuckStation gamepad</h3><p>Shows up as an Xbox 360 / XInput controller. Use DuckStation's Automatic Mapping — no keyboard binds.</p></article>
+          <article class="feature"><div class="feature-icon">⚡</div><h3>One bundled EXE</h3><p>Self-contained Windows app with the official virtual-controller setup embedded. No separate .NET install or driver download.</p></article>
           <article class="feature"><div class="feature-icon">🔒</div><h3>Local by design</h3><p>Control traffic stays on your home network. No account or cloud relay is part of the setup.</p></article>
-          <article class="feature"><div class="feature-icon">🆓</div><h3>Free and open source</h3><p>See the code, build it yourself, and help the little duck get better.</p></article>
+          <article class="feature"><div class="feature-icon">🕹️</div><h3>Classic layout</h3><p>Enlarge the D-pad and action buttons for retro games, and hide the right stick for a simpler layout.</p></article>
         </div>
       </div>
     </section>
@@ -199,18 +199,16 @@
             </div>
           </article>
           <article class="setup-card" id="duckstation">
-            <h3>DuckStation key profile</h3>
-            <table class="key-table" aria-label="DuckStation controls">
-              <tr><td>Left stick</td><td>W A S D</td></tr>
-              <tr><td>Right stick</td><td>T F G H</td></tr>
-              <tr><td>D-pad</td><td>↑ ↓ ← →</td></tr>
-              <tr><td>Cross / Circle</td><td>K / L</td></tr>
-              <tr><td>Square / Triangle</td><td>J / I</td></tr>
-              <tr><td>L1 / R1</td><td>Q / E</td></tr>
-              <tr><td>L2 / R2</td><td>1 / 3</td></tr>
-              <tr><td>Start / Select</td><td>Enter / Backspace</td></tr>
+            <h3>DuckStation native gamepad</h3>
+            <table class="key-table" aria-label="DuckStation virtual gamepad setup">
+              <tr><td>Windows device</td><td>Xbox 360 / XInput</td></tr>
+              <tr><td>DuckStation port</td><td>Analog Controller</td></tr>
+              <tr><td>Mapping</td><td>Automatic Mapping</td></tr>
+              <tr><td>Left / right sticks</td><td>True analog axes</td></tr>
+              <tr><td>D-pad / face buttons</td><td>Native gamepad input</td></tr>
+              <tr><td>Triggers / bumpers</td><td>Native gamepad input</td></tr>
             </table>
-            <div class="notice">In DuckStation, open Settings → Controllers and bind each control to the matching key. Both touch sticks send digital directions, not analog axis values.</div>
+            <div class="notice">Open Settings → Controllers, enable the XInput source, choose Analog Controller (DualShock) for Port 1, then select Automatic Mapping for the DuckyPad / Xbox 360 controller (usually XInput/0). No keyboard bindings needed.</div>
           </article>
         </div>
       </div>
@@ -222,7 +220,7 @@
           <div>
             <div class="eyebrow">Bring home the duck</div>
             <h2>Let's get you playing.</h2>
-            <p>Download the Windows companion, open it, then use the local link it shows on your phone.</p>
+            <p>Download one EXE. The official virtual-controller driver installer is bundled and offered on first launch; approve its one-time Windows prompt, then pair your phone.</p>
           </div>
           <div class="download-actions">
             <a class="btn primary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/latest/DuckyPad.exe">↓ DuckyPad.exe</a>
@@ -241,9 +239,10 @@
         </div>
         <div class="faq">
           <details><summary>Does the phone need an app installed?</summary><p>No. Open the local address shown by the DuckyPad Windows app in your phone's browser.</p></details>
-          <details><summary>Does it work with every PC game?</summary><p>The first version sends keyboard presses. Games that accept keyboard input can use it. Titles that only accept a physical XInput or DirectInput controller are not supported yet.</p></details>
-          <details><summary>Does it work with DuckStation?</summary><p>Yes, using its keyboard bindings. Pick the DuckStation profile and map the keys shown above in Settings → Controllers.</p></details>
+          <details><summary>Does it work with every PC game?</summary><p>DuckyPad appears as an Xbox 360 / XInput controller. It works with games that support XInput. Some very old games that only support legacy DirectInput devices may not recognize it.</p></details>
+          <details><summary>Does it work with DuckStation?</summary><p>Yes. Enable DuckStation's XInput source, set Port 1 to Analog Controller (DualShock), and use Automatic Mapping to select the Xbox 360 / XInput controller. No key-by-key setup is required.</p></details>
           <details><summary>Why can't I use this public website as the controller?</summary><p>The phone controller must connect to the PC app running on your own network. The public site is the project home and download page; the private controller page is served by your PC companion.</p></details>
+          <details><summary>Why does it ask to install a driver?</summary><p>Windows requires a system driver to create a virtual gamepad. DuckyPad bundles the official ViGEmBus 1.22.0 installer in its EXE and launches it only after you approve the administrator prompt. The upstream driver is retired, so future Windows compatibility is not guaranteed.</p></details>
           <details><summary>Is it really free?</summary><p>Yes. DuckyPad is open source under the MIT license. There is no subscription or paid feature.</p></details>
           <details><summary>Is it safe to open the port to the internet?</summary><p>No. Keep the app on a trusted private Wi-Fi network and do not expose or forward its local port to the public internet.</p></details>
         </div>
