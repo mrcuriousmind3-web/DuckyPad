@@ -22,6 +22,7 @@ import kotlin.math.min
  */
 class NativeGamepadView(
     context: Context,
+    private val connectionMode: String,
     private val sendMessage: (JSONObject) -> Unit,
     private val sendProfile: (String) -> Unit,
     private val disconnect: () -> Unit
@@ -137,8 +138,12 @@ class NativeGamepadView(
         val netW = 86f
         val netRect = RectF(exitRect.left - netW - 7f, chipY, exitRect.left - 7f, chipY + chipH)
         drawChip(canvas, netRect, networkRtt, false, Color.rgb(21, 39, 54))
-        val psW = 70f
-        profilePsRect = RectF(netRect.left - psW - 7f, chipY, netRect.left - 7f, chipY + chipH)
+        val modeW = 54f
+        val modeRect = RectF(netRect.left - modeW - 7f, chipY, netRect.left - 7f, chipY + chipH)
+        drawChip(canvas, modeRect, if (connectionMode == "usb") "USB" else "WI-FI", false,
+            if (connectionMode == "usb") Color.rgb(38, 73, 84) else Color.rgb(36, 57, 79))
+        val psW = 64f
+        profilePsRect = RectF(modeRect.left - psW - 7f, chipY, modeRect.left - 7f, chipY + chipH)
         profilePcRect = RectF(profilePsRect.left - psW - 5f, chipY, profilePsRect.left - 5f, chipY + chipH)
         drawChip(canvas, profilePcRect, "PC", profile == "pc", Color.rgb(37, 53, 77))
         drawChip(canvas, profilePsRect, "PS1", profile == "duckstation", Color.rgb(37, 53, 77))
