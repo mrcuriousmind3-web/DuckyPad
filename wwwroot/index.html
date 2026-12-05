@@ -370,7 +370,10 @@
 
       const button = document.querySelector('[data-control="' + control + '"]');
       if (button) button.setAttribute('aria-pressed', String(down));
-      send({ type: 'button', control, down });
+      if (control === 'l2' || control === 'r2')
+        send({ type: 'trigger', control, value: down ? 1 : 0 });
+      else
+        send({ type: 'button', control, down });
       if (down && navigator.vibrate) navigator.vibrate(7);
     }
 
@@ -510,6 +513,16 @@
         event.preventDefault();
         try { button.setPointerCapture(event.pointerId); } catch (_) {}
         press(control, true);
+        if (control === 'l2' || control === 'r2') {
+          const pressure = event.pointerType === 'mouse' ? 1 : (event.pressure || 1);
+          send({ type: 'trigger', control, value: pressure });
+        }
+      });
+      button.addEventListener('pointermove', event => {
+        if ((control === 'l2' || control === 'r2') && activeControls.has(control)) {
+          const pressure = event.pointerType === 'mouse' ? 1 : (event.pressure || 1);
+          send({ type: 'trigger', control, value: pressure });
+        }
       });
 
       const release = event => {
