@@ -17,7 +17,7 @@ DuckyPad is a free, open-source local-network controller. The Windows companion 
 - Same-Wi-Fi pairing with a six-digit PIN
 - Self-contained Windows x64 EXE with a custom duck icon; no separate .NET runtime install
 - Free iPhone/iPad Home Screen web app through Safari, with a dedicated icon and standalone display
-- Installable Android APK with a matching DuckyPad launcher icon and a built-in PC-address screen
+- Native Android APK with a matching DuckyPad launcher icon, a fully native controller surface, and direct WebSocket input (no WebView)
 - Official ViGEmBus driver installer is embedded in the EXE and launched only with your approval
 - Low-overhead WebSocket input path, change-only analog updates, TCP no-delay, and live network RTT readout
 - No account, cloud relay, telemetry service, or subscription
@@ -62,7 +62,7 @@ The DuckyPad icon appears on the Home Screen and launches the controller in a st
 
 ## Android APK
 
-Download the free [DuckyPad Android APK](https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/android-latest/DuckyPad-Android.apk). Open it, enter the PC's local IP address from the Windows companion, and connect on the same Wi-Fi. The six-digit PIN is entered on the controller screen. Android may ask you to allow installation from your browser or file manager.
+Download the free [DuckyPad Android APK](https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/android-latest/DuckyPad-Android.apk). The Android app is a native Kotlin interface: it does not open a browser or render the controller in a WebView. Enter the Windows companion's local address and six-digit PIN, then connect directly to its WebSocket server on the same Wi-Fi. The controller opens in landscape with native multi-touch buttons and analog sticks. Android may ask you to allow installation from your browser or file manager.
 
 ## iPad layout
 
