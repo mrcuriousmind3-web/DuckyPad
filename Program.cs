@@ -39,7 +39,11 @@ internal static class Program
         var app = builder.Build();
         app.UseDefaultFiles();
         app.UseStaticFiles();
-        app.UseWebSockets();
+        app.UseWebSockets(new WebSocketOptions
+        {
+            KeepAliveInterval = TimeSpan.FromSeconds(10),
+            KeepAliveTimeout = TimeSpan.FromSeconds(6)
+        });
 
         app.MapGet("/api/status", () => Results.Ok(new
         {

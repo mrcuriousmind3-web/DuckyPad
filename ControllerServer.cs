@@ -47,16 +47,16 @@ internal sealed class ControllerServer : IDisposable
         try
         {
             using var socket = await context.WebSockets.AcceptWebSocketAsync();
-            var hello = await ReceiveTextAsync(socket, CancellationToken.None);
+            var hello = await ReceiveTextAsync(socket, context.RequestAborted);
             if (!IsValidPairMessage(hello))
             {
                 if (socket.State == WebSocketState.Open)
                 {
-                    await SendJsonAsync(socket, new { type = "error", message = "That PIN is not correct." });
+                    await SendJsonAsync(socket, new { type = "error", message = "That PIN is not correct." }, context.RequestAborted);
                     await socket.CloseAsync(
                         WebSocketCloseStatus.PolicyViolation,
                         "Incorrect pairing PIN.",
-                        CancellationToken.None);
+                        context.RequestAborted);
                 }
                 return;
             }
@@ -68,13 +68,13 @@ internal sealed class ControllerServer : IDisposable
                 profile = Profile,
                 gamepadReady = IsGamepadReady,
                 gamepadStatus = GamepadStatus
-            });
+            }, context.RequestAborted);
 
             while (socket.State == WebSocketState.Open)
             {
-                var message = await ReceiveTextAsync(socket, CancellationToken.None);
+                var message = await ReceiveTextAsync(socket, context.RequestAborted);
                 if (message is null) break;
-                if (await TryHandlePingAsync(message, socket)) continue;
+                if (await TryHandlePingAsync(message, socket, context.RequestAborted)) continue;
                 ProcessMessage(message);
             }
         }
@@ -113,7 +113,8 @@ internal sealed class ControllerServer : IDisposable
         }
     }
 
-    private static async Task<bool> TryHandlePingAsync(string message, WebSocket socket)
+    private static async Task<bool> TryHandlePingAsync(
+        string message, WebSocket socket, CancellationToken cancellationToken)
     {
         try
         {
@@ -126,7 +127,7 @@ internal sealed class ControllerServer : IDisposable
                 || !id.TryGetDouble(out var timestamp))
                 return false;
 
-            await SendJsonAsync(socket, new { type = "pong", id = timestamp });
+            await SendJsonAsync(socket, new { type = "pong", id = timestamp }, cancellationToken);
             return true;
         }
         catch (JsonException)
@@ -238,14 +239,15 @@ internal sealed class ControllerServer : IDisposable
         }
     }
 
-    private static Task SendJsonAsync(WebSocket socket, object payload)
+    private static Task SendJsonAsync(
+        WebSocket socket, object payload, CancellationToken cancellationToken)
     {
         var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload));
         return socket.SendAsync(
             new ArraySegment<byte>(bytes),
             WebSocketMessageType.Text,
             true,
-            CancellationToken.None);
+            cancellationToken);
     }
 
     public void Dispose()

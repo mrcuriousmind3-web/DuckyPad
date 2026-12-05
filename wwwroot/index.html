@@ -6,9 +6,13 @@
   <meta name="theme-color" content="#0b1220">
   <meta name="description" content="DuckyPad — a real virtual gamepad controlled from your phone.">
   <title>DuckyPad — Touch Gamepad</title>
-  <link rel="icon" type="image/svg+xml" href="/app-icon.svg">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-  <link rel="manifest" href="/site.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/app-icon.svg?v=3">
+  <link rel="icon" type="image/png" sizes="180x180" href="/apple-touch-icon.png?v=3">
+  <link rel="shortcut icon" href="/apple-touch-icon.png?v=3">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3">
+  <link rel="manifest" href="/site.webmanifest?v=3">
+  <meta name="application-name" content="DuckyPad">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="DuckyPad">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -250,6 +254,106 @@
       .right-stick-block .stick { width: min(26vh, 110px); height: min(26vh, 110px); }
       .footer { margin-top: 5px; }
     }
+
+    /* Full-viewport tablet layout: all controls remain inside the visible iPad screen. */
+    @media (min-width: 700px) and (orientation: landscape) and (any-pointer: coarse) {
+      html, body { width: 100%; height: 100%; min-height: 100%; overflow: hidden; }
+      body { min-height: 100svh; }
+      .shell {
+        width: 100%; max-width: none; height: 100svh; min-height: 0;
+        padding: max(4px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+                 max(4px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+        display: flex; flex-direction: column; gap: 5px;
+      }
+      .topbar { flex: 0 0 auto; margin: 0; min-height: 34px; }
+      .brand img { width: 31px; height: 31px; }
+      .brand-name { font-size: 15px; }
+      .brand-tag { font-size: 8px; margin-top: 1px; }
+      .live-pill { padding: 6px 10px; font-size: 9px; }
+      .controller.visible { display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; gap: 5px; }
+      .toolbar { flex: 0 0 auto; justify-content: center; gap: clamp(12px, 3vw, 42px); margin: 0; }
+      .toolbar-label { font-size: 8px; margin-bottom: 2px; }
+      .segmented { padding: 2px; }
+      .segmented button { min-height: 29px; padding: 0 10px; font-size: 10px; }
+      .hintbar { flex: 0 0 auto; max-width: none; min-height: 23px; margin: 0; padding: 4px 10px; font-size: 9px; }
+      .deck.ipad-layout {
+        flex: 1 1 0; min-height: 0; height: auto; overflow: hidden;
+        padding: 7px clamp(9px, 1.4vw, 18px);
+        display: flex; flex-direction: column; gap: 6px;
+      }
+      .deck.ipad-layout .shoulders {
+        flex: 0 0 auto; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+        gap: clamp(18px, 18vw, 260px); margin: 0; padding: 0 1%;
+      }
+      .deck.ipad-layout .shoulder-side {
+        display: grid; grid-template-columns: repeat(2, minmax(0,1fr));
+        gap: 8px; width: 100%; max-width: 340px;
+      }
+      .deck.ipad-layout .shoulder-side.right { justify-self: end; }
+      .deck.ipad-layout .shoulder { max-width: none; min-height: clamp(34px, 5.5vh, 52px); font-size: 12px; }
+      .deck.ipad-layout .play-area {
+        flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px;
+      }
+      .deck.ipad-layout .side {
+        display: grid; min-width: 0; min-height: 0; overflow: hidden;
+        padding: 8px clamp(8px, 1.2vw, 16px); align-content: stretch;
+      }
+      .deck.ipad-layout .side:first-child {
+        grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+        grid-template-rows: auto auto minmax(0,1fr);
+        grid-template-areas: "heading heading" "dtitle stick" "dpad stick";
+        align-items: center; gap: 4px;
+      }
+      .deck.ipad-layout .side:first-child > .side-title:first-child { grid-area: heading; }
+      .deck.ipad-layout .side:first-child > .side-title:nth-child(3) {
+        grid-area: dtitle; align-self: end; margin: 0;
+      }
+      .deck.ipad-layout .side:first-child > .stick-zone {
+        grid-area: stick; min-height: 0; padding: 0; display: grid; place-items: center;
+      }
+      .deck.ipad-layout .side:first-child > .stick-zone > div { display: grid; justify-items: center; }
+      .deck.ipad-layout .side:first-child > .dpad {
+        grid-area: dpad; align-self: center; justify-self: center;
+        width: clamp(104px, 16vh, 154px); height: clamp(104px, 16vh, 154px);
+      }
+      .deck.ipad-layout .side:last-child {
+        grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+        grid-template-rows: auto minmax(0,1fr) auto;
+        grid-template-areas: "heading heading" "stick face" "utilities utilities";
+        align-items: center; gap: 4px;
+      }
+      .deck.ipad-layout .side:last-child > .side-title:first-child { grid-area: heading; }
+      .deck.ipad-layout .side:last-child > .face-wrap {
+        grid-area: face; min-height: 0; padding: 0; display: grid; place-items: center;
+      }
+      .deck.ipad-layout .side:last-child > .right-stick-block {
+        grid-area: stick; min-height: 0; padding: 0; display: grid; place-items: center;
+      }
+      .deck.ipad-layout .right-stick-block .stick-zone { padding: 0; }
+      .deck.ipad-layout .right-stick-block .stick {
+        width: clamp(96px, 15vh, 146px); height: clamp(96px, 15vh, 146px);
+      }
+      .deck.ipad-layout .stick { width: clamp(116px, 19vh, 184px); height: clamp(116px, 19vh, 184px); }
+      .deck.ipad-layout .face-pad { width: clamp(124px, 20vh, 194px); gap: clamp(4px, 1vh, 8px); }
+      .deck.ipad-layout .face { font-size: clamp(18px, 2.8vh, 25px); }
+      .deck.ipad-layout .stick-label { margin-top: 3px; font-size: 8px; }
+      .deck.ipad-layout .dpad button { border-radius: 12px; font-size: clamp(19px, 2.8vh, 24px); }
+      .deck.ipad-layout .side:last-child > .utilities { grid-area: utilities; margin: 0; gap: 10px; }
+      .deck.ipad-layout .side:last-child > .utilities .utility { min-height: 32px; min-width: 82px; padding: 6px 10px; }
+      .deck.ipad-layout > .utilities { flex: 0 0 auto; margin: 0; justify-content: center; gap: 12px; }
+      .deck.ipad-layout > .utilities .utility {
+        min-height: clamp(30px, 4.6vh, 40px); min-width: clamp(90px, 12vw, 128px);
+        padding: 6px 12px;
+      }
+      .footer { display: none; }
+    }
+    @media (min-width: 700px) and (orientation: landscape) and (any-pointer: coarse) and (max-height: 650px) {
+      .deck.ipad-layout .shoulder { min-height: 30px; }
+      .deck.ipad-layout .stick { width: clamp(100px, 17vh, 148px); height: clamp(100px, 17vh, 148px); }
+      .deck.ipad-layout .right-stick-block .stick { width: clamp(84px, 13vh, 124px); height: clamp(84px, 13vh, 124px); }
+      .deck.ipad-layout .dpad { width: clamp(94px, 15vh, 132px); height: clamp(94px, 15vh, 132px); }
+      .deck.ipad-layout .face-pad { width: clamp(112px, 17vh, 152px); }
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; }
     }
@@ -277,7 +381,7 @@
         <button class="primary" type="submit">Connect</button>
       </form>
       <div class="error" id="pairError" role="status" aria-live="polite"></div>
-      <div class="pair-note">No mobile app or account needed. Once paired, DuckyPad sends real Xbox-controller input to your PC — not keyboard shortcuts.</div>
+      <div class="pair-note">No account needed. On iPhone or iPad, open this page in Safari, tap Share → Add to Home Screen, enable Open as Web App, then Add. Your DuckyPad icon will sit on the Home Screen. Once paired, this sends real Xbox-controller input to your PC.</div>
     </section>
 
     <section class="controller" id="controller">
@@ -392,8 +496,12 @@
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     let layout = isIPad ? 'ipad' : 'modern';
     let pingTimer = null;
+    let reconnectTimer = null;
+    let reconnectDelay = 400;
+    let currentPin = '';
     const latencySamples = [];
     const activeControls = new Set();
+    const activePointers = new Map();
     const controlButtons = new Map(
       [...document.querySelectorAll('[data-control]')].map(button => [button.dataset.control, button])
     );
@@ -421,15 +529,19 @@
     }
 
     function send(payload) {
-      if (socket && socket.readyState === WebSocket.OPEN)
+      if (!socket || socket.readyState !== WebSocket.OPEN) return false;
+      try {
         socket.send(JSON.stringify(payload));
+        return true;
+      } catch (_) {
+        return false;
+      }
     }
 
     function press(control, down) {
-      if (!paired) return;
+      if (down && !paired) return;
       if (down && activeControls.has(control)) return;
       if (!down && !activeControls.has(control)) return;
-
       if (down) activeControls.add(control);
       else activeControls.delete(control);
 
@@ -443,18 +555,20 @@
 
     function releaseAll() {
       for (const control of [...activeControls]) press(control, false);
+      activePointers.clear();
+    }
+
+    function resetAllSticks() {
+      for (const stick of Object.values(sticks)) resetStick(stick);
     }
 
     function startLatencyMonitor() {
       stopLatencyMonitor();
-      latencySamples.length = 0;
       latencyText.textContent = 'RTT …';
       pingTimer = window.setInterval(() => {
-        if (paired && socket && socket.readyState === WebSocket.OPEN) {
-          // Measure phone-to-PC WebSocket round trip, not total game input latency.
+        if (paired && socket && socket.readyState === WebSocket.OPEN)
           send({ type: 'ping', id: performance.now() });
-        }
-      }, 1000);
+      }, 750);
     }
 
     function stopLatencyMonitor() {
@@ -464,33 +578,61 @@
       latencyText.textContent = 'RTT —';
     }
 
-    function connect(pin) {
-      if (socket) {
-        try { socket.close(); } catch (_) {}
+    function connect(pin, retry = false) {
+      if (!retry) {
+        currentPin = pin;
+        reconnectDelay = 400;
       }
-      pairError.textContent = 'Connecting to your PC…';
-      const wsUrl = 'ws://' + location.host + '/ws';
-      socket = new WebSocket(wsUrl);
+      if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
+      reconnectTimer = null;
 
-      socket.addEventListener('open', () => {
-        socket.send(JSON.stringify({ type: 'pair', pin }));
+      const previous = socket;
+      socket = null;
+      if (previous) {
+        try { previous.close(); } catch (_) {}
+      }
+
+      pairError.textContent = retry
+        ? 'Wi‑Fi interrupted. Reconnecting…'
+        : 'Connecting to your PC…';
+      const wsUrl = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
+      const connection = new WebSocket(wsUrl);
+      socket = connection;
+      let pairingRejected = false;
+      let hasPaired = false;
+      const connectTimeout = window.setTimeout(() => {
+        if (socket === connection && connection.readyState === WebSocket.CONNECTING)
+          connection.close();
+      }, 7000);
+
+      connection.addEventListener('open', () => {
+        window.clearTimeout(connectTimeout);
+        if (socket === connection)
+          connection.send(JSON.stringify({ type: 'pair', pin: currentPin }));
       });
 
-      socket.addEventListener('message', event => {
+      connection.addEventListener('message', event => {
+        if (socket !== connection) return;
         let data;
         try { data = JSON.parse(event.data); } catch (_) { return; }
 
         if (data.type === 'pong' && typeof data.id === 'number') {
           const sample = Math.max(0, performance.now() - data.id);
           latencySamples.push(sample);
-          if (latencySamples.length > 8) latencySamples.shift();
-          const average = latencySamples.reduce((sum, value) => sum + value, 0) / latencySamples.length;
-          latencyText.textContent = 'RTT ' + average.toFixed(1) + ' ms';
+          if (latencySamples.length > 9) latencySamples.shift();
+          const sorted = [...latencySamples].sort((a, b) => a - b);
+          const middle = Math.floor(sorted.length / 2);
+          const median = sorted.length % 2
+            ? sorted[middle]
+            : (sorted[middle - 1] + sorted[middle]) / 2;
+          latencyText.textContent = 'RTT ' + median.toFixed(1) + ' ms';
           return;
         }
 
         if (data.type === 'paired') {
           paired = true;
+          hasPaired = true;
+          reconnectDelay = 400;
           startLatencyMonitor();
           pairScreen.style.display = 'none';
           controller.classList.add('visible');
@@ -499,24 +641,55 @@
           setProfile(profile, false);
           setLayout(layout);
           hintbar.textContent = data.gamepadReady
-            ? 'Virtual Xbox 360 controller active. Hold any control; both sticks send true analog movement.'
-            : 'Phone paired, but the virtual controller driver is not ready. Install it from the DuckyPad PC app.';
+            ? 'Virtual Xbox 360 controller active. Touch and hold any control; move either stick for analog input.'
+            : 'Phone paired, but the virtual gamepad driver is not ready. Install it from the DuckyPad PC app.';
         } else if (data.type === 'error') {
+          pairingRejected = true;
+          currentPin = '';
           pairError.textContent = data.message || 'Could not pair. Check the PIN.';
           setStatus(false, 'Pairing failed');
+          connection.close();
         }
       });
 
-      socket.addEventListener('close', () => {
+      connection.addEventListener('close', () => {
+        window.clearTimeout(connectTimeout);
+        if (socket !== connection) return;
         paired = false;
         stopLatencyMonitor();
         activeControls.clear();
+        activePointers.clear();
         for (const button of controlButtons.values())
           button.setAttribute('aria-pressed', 'false');
         for (const stick of Object.values(sticks)) {
           stick.pointerId = null;
+          stick.lastX = 0;
+          stick.lastY = 0;
           stick.knob.style.transform = 'translate(0px, 0px)';
         }
+
+        if (pairingRejected) {
+          controller.classList.remove('visible');
+          pairScreen.style.display = 'block';
+          return;
+        }
+
+        if (currentPin) {
+          setStatus(false, 'Reconnecting');
+          if (!hasPaired) {
+            pairScreen.style.display = 'block';
+            pairError.textContent = 'PC not reachable yet. Checking again automatically…';
+          } else {
+            controller.classList.add('visible');
+            pairScreen.style.display = 'none';
+            hintbar.textContent = 'Connection interrupted. Reconnecting to your PC…';
+          }
+          const delay = reconnectDelay;
+          reconnectDelay = Math.min(5000, Math.round(reconnectDelay * 1.7));
+          reconnectTimer = window.setTimeout(() => connect(currentPin, true), delay);
+          return;
+        }
+
         controller.classList.remove('visible');
         pairScreen.style.display = 'block';
         setStatus(false, 'Disconnected');
@@ -524,9 +697,11 @@
           pairError.textContent = 'Connection closed. Enter the PIN to reconnect.';
       });
 
-      socket.addEventListener('error', () => {
-        pairError.textContent = 'Could not reach the PC. Check Wi-Fi and make sure DuckyPad is open.';
-        setStatus(false, 'Connection error');
+      connection.addEventListener('error', () => {
+        if (socket !== connection) return;
+        setStatus(false, 'Connecting');
+        if (!paired && !retry)
+          pairError.textContent = 'Could not reach the PC yet. Checking the Wi‑Fi connection…';
       });
     }
 
@@ -543,17 +718,14 @@
     function setProfile(nextProfile, notify = true) {
       releaseAll();
       profile = nextProfile === 'duckstation' ? 'duckstation' : 'pc';
-
       document.querySelectorAll('[data-profile]').forEach(button => {
         const selected = button.dataset.profile === profile;
         button.classList.toggle('active', selected);
         button.setAttribute('aria-pressed', String(selected));
       });
-
       const labels = profile === 'duckstation'
         ? { a: '×', b: '○', x: '□', y: '△' }
         : { a: 'A', b: 'B', x: 'X', y: 'Y' };
-
       document.querySelectorAll('[data-face]').forEach(button => {
         const control = button.dataset.face;
         button.textContent = labels[control];
@@ -561,12 +733,9 @@
           ? ({ a: 'Cross', b: 'Circle', x: 'Square', y: 'Triangle' })[control]
           : control.toUpperCase() + ' button');
       });
-
       document.getElementById('faceCaption').textContent =
         profile === 'duckstation' ? 'PLAYSTATION FACE BUTTONS' : 'XBOX FACE BUTTONS';
-
       if (notify && paired) send({ type: 'profile', profile });
-
       hintbar.textContent = profile === 'duckstation'
         ? 'DuckStation mode: Cross, Circle, Square and Triangle labels. No keyboard binding setup is needed.'
         : 'PC gamepad mode: standard Xbox A/B/X/Y labels with analog sticks, D-pad and triggers.';
@@ -580,17 +749,15 @@
       layout = ['retro', 'ipad'].includes(nextLayout) ? nextLayout : 'modern';
       deck.classList.toggle('retro', layout === 'retro');
       deck.classList.toggle('ipad-layout', layout === 'ipad');
-
       document.querySelectorAll('[data-layout]').forEach(button => {
         const selected = button.dataset.layout === layout;
         button.classList.toggle('active', selected);
         button.setAttribute('aria-pressed', String(selected));
       });
-
       const suffix = layout === 'retro'
         ? ' Classic layout enlarges the D-pad and face buttons and hides the right stick.'
         : layout === 'ipad'
-          ? ' iPad Wide puts the D-pad and left stick on the left, face buttons and right stick on the right, with shoulder buttons at the top. Landscape works best.'
+          ? ' iPad Wide keeps the controls inside the screen and separates the left/right thumb zones.'
           : ' Dual-stick layout keeps both analog sticks visible.';
       if (paired) {
         hintbar.textContent = (profile === 'duckstation'
@@ -605,31 +772,30 @@
 
     document.querySelectorAll('[data-control]').forEach(button => {
       const control = button.dataset.control;
-
-      button.addEventListener('pointerdown', event => {
-        event.preventDefault();
-        try { button.setPointerCapture(event.pointerId); } catch (_) {}
-        press(control, true);
-        if (control === 'l2' || control === 'r2') {
-          const pressure = event.pointerType === 'mouse' ? 1 : (event.pressure || 1);
-          send({ type: 'trigger', control, value: pressure });
-        }
-      });
-      button.addEventListener('pointermove', event => {
-        if ((control === 'l2' || control === 'r2') && activeControls.has(control)) {
-          const pressure = event.pointerType === 'mouse' ? 1 : (event.pressure || 1);
-          send({ type: 'trigger', control, value: pressure });
-        }
-      });
-
-      const release = event => {
-        event.preventDefault();
-        press(control, false);
+      const releasePointer = event => {
+        if (activePointers.get(event.pointerId) !== control) return;
+        activePointers.delete(event.pointerId);
+        if (![...activePointers.values()].includes(control))
+          press(control, false);
       };
 
-      button.addEventListener('pointerup', release);
-      button.addEventListener('pointercancel', release);
-      button.addEventListener('lostpointercapture', () => press(control, false));
+      button.addEventListener('pointerdown', event => {
+        if (!paired || activePointers.has(event.pointerId)) return;
+        event.preventDefault();
+        const wasHeld = activeControls.has(control);
+        activePointers.set(event.pointerId, control);
+        try { button.setPointerCapture(event.pointerId); } catch (_) {}
+        if (!wasHeld) press(control, true);
+      });
+      button.addEventListener('pointerup', event => {
+        event.preventDefault();
+        releasePointer(event);
+      });
+      button.addEventListener('pointercancel', event => {
+        event.preventDefault();
+        releasePointer(event);
+      });
+      button.addEventListener('lostpointercapture', event => releasePointer(event));
       button.addEventListener('contextmenu', event => event.preventDefault());
     });
 
@@ -638,20 +804,15 @@
       const centerX = rect.left + rect.width / 2;
       const centerY = rect.top + rect.height / 2;
       const radius = rect.width * .35;
-
       let x = (event.clientX - centerX) / radius;
       let y = (event.clientY - centerY) / radius;
       const magnitude = Math.hypot(x, y);
       if (magnitude > 1) { x /= magnitude; y /= magnitude; }
-
       stick.knob.style.transform =
         'translate(' + (x * radius * .68) + 'px, ' + (y * radius * .68) + 'px)';
-
-      // Ignore sub-pixel/noise movements; send meaningful axis changes immediately.
-      if (Math.abs(x - stick.lastX) < 0.0025 && Math.abs(y - stick.lastY) < 0.0025) return;
+      if (Math.abs(x - stick.lastX) < 0.0035 && Math.abs(y - stick.lastY) < 0.0035) return;
       stick.lastX = x;
       stick.lastY = y;
-      // In the browser positive Y points down; in a gamepad positive Y points up.
       send({ type: 'stick', stick: stick === sticks.left ? 'left' : 'right', x, y: -y });
     }
 
@@ -667,43 +828,34 @@
 
     function attachStick(stick) {
       const element = stick.element;
-
       element.addEventListener('pointerdown', event => {
+        if (!paired || stick.pointerId !== null) return;
         event.preventDefault();
         stick.pointerId = event.pointerId;
         try { element.setPointerCapture(event.pointerId); } catch (_) {}
         updateStick(stick, event);
       });
-
       element.addEventListener('pointermove', event => {
-        if (stick.pointerId === event.pointerId) updateStick(stick, event);
+        if (stick.pointerId === event.pointerId && paired) updateStick(stick, event);
       });
-
       element.addEventListener('pointerup', event => {
         if (stick.pointerId === event.pointerId) resetStick(stick, event);
       });
       element.addEventListener('pointercancel', event => {
         if (stick.pointerId === event.pointerId) resetStick(stick, event);
       });
-      element.addEventListener('lostpointercapture', () => resetStick(stick));
+      element.addEventListener('lostpointercapture', event => {
+        if (stick.pointerId === event.pointerId) resetStick(stick);
+      });
       element.addEventListener('contextmenu', event => event.preventDefault());
     }
 
     Object.values(sticks).forEach(attachStick);
-
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        releaseAll();
-        for (const stick of Object.values(sticks)) resetStick(stick);
-      }
+      if (document.hidden) { releaseAll(); resetAllSticks(); }
     });
-
-    window.addEventListener('pagehide', () => {
-      releaseAll();
-      for (const stick of Object.values(sticks)) resetStick(stick);
-      stopLatencyMonitor();
-      if (socket) socket.close();
-    });
-  </script>
+    window.addEventListener('blur', () => { releaseAll(); resetAllSticks(); });
+    setLayout(layout);
+  </script></script>
 </body>
 </html>

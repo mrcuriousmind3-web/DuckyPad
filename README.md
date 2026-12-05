@@ -15,7 +15,9 @@ DuckyPad is a free, open-source local-network controller. The Windows companion 
 - Classic / retro touch layout enlarges the D-pad and face buttons and hides the right stick
 - Responsive phone interface with multi-touch and landscape support
 - Same-Wi-Fi pairing with a six-digit PIN
-- Self-contained Windows x64 EXE; no separate .NET runtime install
+- Self-contained Windows x64 EXE with a custom duck icon; no separate .NET runtime install
+- Free iPhone/iPad Home Screen web app through Safari, with a dedicated icon and standalone display
+- Installable Android APK with a matching DuckyPad launcher icon and a built-in PC-address screen
 - Official ViGEmBus driver installer is embedded in the EXE and launched only with your approval
 - Low-overhead WebSocket input path, change-only analog updates, TCP no-delay, and live network RTT readout
 - No account, cloud relay, telemetry service, or subscription
@@ -47,9 +49,24 @@ DuckyPad appears as a virtual **Xbox 360 Controller**. It sends true analog axes
 
 The phone's Cross (×) is sent as Xbox A, Circle (○) as Xbox B, Square (□) as Xbox X, and Triangle (△) as Xbox Y. DuckStation's automatic mapping handles that controller layout. No keyboard keys need to be assigned.
 
+## iPhone and iPad app — free
+
+DuckyPad can be installed on iPhone or iPad without paying for an App Store developer account:
+
+1. Start DuckyPad on Windows and connect both devices to the same Wi-Fi.
+2. Open the local address shown in the Windows app in **Safari**.
+3. Tap **Share → Add to Home Screen**.
+4. Enable **Open as Web App**, then tap **Add**.
+
+The DuckyPad icon appears on the Home Screen and launches the controller in a standalone window. This is an installable web app, not a separately signed IPA; it still connects to the Windows PC over your local Wi-Fi. Apple's guide: https://support.apple.com/guide/ipad/ipad8f1f7a29/27/ipados/27
+
+## Android APK
+
+Download the free [DuckyPad Android APK](https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/android-latest/DuckyPad-Android.apk). Open it, enter the PC's local IP address from the Windows companion, and connect on the same Wi-Fi. The six-digit PIN is entered on the controller screen. Android may ask you to allow installation from your browser or file manager.
+
 ## iPad layout
 
-On iPad, DuckyPad automatically selects **iPad Wide** when it detects iPadOS. Rotate the iPad to landscape for the intended layout: the D-pad and left stick sit in the left thumb zone, the right stick and face buttons sit in the right thumb zone, and the L/R shoulder controls sit along the top edges. The layout respects the iPad safe-area insets. You can still switch to Dual sticks or Classic in the touch layout selector.
+On iPad, DuckyPad automatically selects **iPad Wide** when it detects iPadOS. Rotate the iPad to landscape for the intended layout: the D-pad and left stick sit in the left thumb zone, the right stick and face buttons sit in the right thumb zone, and the L/R shoulder controls sit along the top edges. The new landscape layout uses the full visible viewport and keeps Select/Start clear of the stick labels. You can still switch to Dual sticks or Classic in the touch layout selector.
 
 ## Classic layout for older games
 

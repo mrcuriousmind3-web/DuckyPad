@@ -27,6 +27,10 @@ jobs:
           if (-not $sourceRoot) { throw "Could not find the extracted DuckyPad source folder." }
           Copy-Item -Path (Join-Path $sourceRoot.FullName "*") -Destination $env:GITHUB_WORKSPACE -Recurse -Force
 
+      - name: Generate the DuckyPad Windows executable icon
+        shell: pwsh
+        run: .\scripts\Generate-WindowsIcon.ps1
+
       - name: Download and verify the official ViGEmBus installer
         shell: pwsh
         run: |

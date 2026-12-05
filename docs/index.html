@@ -9,9 +9,15 @@
   <meta property="og:description" content="A free Wi-Fi remote gamepad for your PC, with a DuckStation profile and a very enthusiastic duck.">
   <meta property="og:type" content="website">
   <title>DuckyPad — Your phone. Your gamepad.</title>
-  <link rel="icon" href="./app-icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-  <link rel="manifest" href="./site.webmanifest">
+  <link rel="icon" href="./app-icon.svg?v=3" type="image/svg+xml">
+  <link rel="icon" href="./apple-touch-icon.png?v=3" type="image/png" sizes="180x180">
+  <link rel="shortcut icon" href="./apple-touch-icon.png?v=3">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=3">
+  <link rel="manifest" href="./site.webmanifest?v=3">
+  <meta name="application-name" content="DuckyPad">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="DuckyPad">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <style>
     :root {
       color-scheme: dark;
@@ -151,6 +157,7 @@
         <div class="actions">
           <a class="btn primary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/latest/DuckyPad.exe">↓ Download for Windows</a>
           <a class="btn secondary" href="https://github.com/mrcuriousmind3-web/DuckyPad">View source on GitHub ↗</a>
+          <a class="btn secondary" href="#mobile-apps">iPhone / Android apps ↓</a>
         </div>
         <div class="meta">Free &amp; open source · Windows 10/11 x64 · Driver installer bundled in the EXE</div>
       </div>
@@ -212,6 +219,39 @@
               <tr><td>Triggers / bumpers</td><td>Native gamepad input</td></tr>
             </table>
             <div class="notice">Open Settings → Controllers, enable the XInput source, choose Analog Controller (DualShock) for Port 1, then select Automatic Mapping for the DuckyPad / Xbox 360 controller (usually XInput/0). No keyboard bindings needed.</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="mobile-apps">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="eyebrow">Install it on your phone</div>
+          <h2>Pick your pocket-sized controller.</h2>
+          <p>Both mobile options are free. They connect directly to the DuckyPad Windows app on the same Wi‑Fi network.</p>
+        </div>
+        <div class="setup-grid">
+          <article class="setup-card">
+            <h3>iPhone &amp; iPad — no App Store needed</h3>
+            <div class="steps">
+              <div class="step"><div class="num">1</div><div><strong>Open the local PC address in Safari</strong><p>Start DuckyPad on Windows and use the address shown in its window.</p></div></div>
+              <div class="step"><div class="num">2</div><div><strong>Share → Add to Home Screen</strong><p>Enable Open as Web App, then tap Add. The DuckyPad duck icon appears on the Home Screen.</p></div></div>
+              <div class="step"><div class="num">3</div><div><strong>Launch it like an app</strong><p>Enter the six-digit PIN. The iPad controller opens in a standalone view with its own icon.</p></div></div>
+            </div>
+            <div class="notice">This is the free iOS web-app route, not a signed IPA or App Store download. It does not need a paid Apple Developer membership.</div>
+          </article>
+          <article class="setup-card">
+            <h3>Android — installable APK</h3>
+            <div class="steps">
+              <div class="step"><div class="num">1</div><div><strong>Download DuckyPad-Android.apk</strong><p>Install the APK from the release link. Android may ask you to allow installs from your browser.</p></div></div>
+              <div class="step"><div class="num">2</div><div><strong>Enter the PC's local IP address</strong><p>Find it in the DuckyPad Windows companion. Keep both devices on the same Wi‑Fi.</p></div></div>
+              <div class="step"><div class="num">3</div><div><strong>Pair and play</strong><p>Enter the six-digit PIN on the controller page. The Android app uses the DuckyPad duck launcher icon.</p></div></div>
+            </div>
+            <div class="actions">
+              <a class="btn primary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/android-latest/DuckyPad-Android.apk">↓ Download Android APK</a>
+              <a class="btn secondary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/tag/android-latest">Android release details ↗</a>
+            </div>
           </article>
         </div>
       </div>

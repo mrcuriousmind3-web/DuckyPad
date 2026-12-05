@@ -9,6 +9,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon Condition="Exists('wwwroot\DuckyPad.ico')">wwwroot\DuckyPad.ico</ApplicationIcon>
     <Product>DuckyPad</Product>
     <Version>2.0.0</Version>
     <Description>Wireless virtual Xbox gamepad for Windows</Description>
