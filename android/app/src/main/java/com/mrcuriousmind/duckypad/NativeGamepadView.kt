@@ -403,7 +403,7 @@ class NativeGamepadView(
         val area = sticks[stickName] ?: return
         var x = (xPx / density - area.cx) / (area.radius * .78f)
         var y = (area.cy - yPx / density) / (area.radius * .78f)
-        val magnitude = hypot(x, y)
+        val magnitude = hypot(x.toDouble(), y.toDouble()).toFloat()
         if (magnitude > 1f) {
             x /= magnitude
             y /= magnitude
