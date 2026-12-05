@@ -135,7 +135,13 @@ internal sealed class ControllerServer : IDisposable
                     {
                         var control = controlElement.GetString();
                         if (!string.IsNullOrWhiteSpace(control))
-                            _gamepad.SetButton(control, downElement.GetBoolean());
+                        {
+                            var isDown = downElement.GetBoolean();
+                            if (control is "l2" or "r2")
+                                _gamepad.SetTrigger(control, isDown ? 1d : 0d);
+                            else
+                                _gamepad.SetButton(control, isDown);
+                        }
                     }
                     break;
 
