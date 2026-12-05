@@ -113,6 +113,12 @@ dotnet publish .\DuckyPad.csproj -c Release -r win-x64 --self-contained true -p:
 
 To build an EXE with the bundled driver installer, place the official verified installer at `driver\ViGEmBus_1.22.0_x64_x86_arm64.exe` before publishing.
 
+
+
+
+<img width="2400" height="1080" alt="Screenshot_20261205-202311_DuckyPad" src="https://github.com/user-attachments/assets/51a30f85-b0d1-428d-9583-3ae773f0cf30" />
+
+
 ## License
 
 DuckyPad is MIT licensed. Third-party components and driver notices are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
