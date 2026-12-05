@@ -33,8 +33,10 @@ jobs:
           mkdir site
           cp -R source/DuckyPad-main/docs/. site/
 
-      - name: Configure GitHub Pages
+      - name: Enable and configure GitHub Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Upload website artifact
         uses: actions/upload-pages-artifact@v3
