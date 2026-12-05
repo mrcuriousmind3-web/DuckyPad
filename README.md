@@ -1,99 +1,97 @@
 # 🦆 DuckyPad
 
-**Turn your phone into a wireless touch controller for your Windows PC.**
+**Turn your phone into a real wireless gamepad for your Windows PC.**
 
-DuckyPad is a free, open-source local-network companion: the Windows app hosts a responsive controller page, and your phone opens that page in its browser. No account, cloud relay, or mobile app-store install is needed.
+DuckyPad is a free, open-source local-network controller. The Windows companion creates a virtual Xbox 360 controller, and your phone sends its touch input over your Wi-Fi. DuckStation and compatible PC games can see it as a gamepad — no per-button keyboard bindings.
 
 [![Build Windows app](https://github.com/mrcuriousmind3-web/DuckyPad/actions/workflows/build.yml/badge.svg)](https://github.com/mrcuriousmind3-web/DuckyPad/actions/workflows/build.yml) · [Website](https://mrcuriousmind3-web.github.io/DuckyPad/)
 
 ## Features
 
-- Phone-friendly gamepad layout with dual virtual sticks, D-pad, face buttons, bumpers, triggers, Start, and Select
-- Connects over your existing Wi-Fi network using a short pairing PIN
-- Separate PC Games and DuckStation keyboard profiles
-- Self-contained Windows x64 companion build; no separate .NET runtime install required
-- Original DuckyPad duck mascot and dark, touch-first interface
-- No account, telemetry service, subscription, or cloud server
+- Virtual Xbox 360 / XInput gamepad visible to Windows games and emulators
+- Real analog left and right sticks, D-pad, face buttons, bumpers, triggers, Start, Select, and stick clicks
+- DuckStation profile changes the on-screen face labels to PlayStation symbols
+- Classic / retro touch layout enlarges the D-pad and face buttons and hides the right stick
+- Responsive phone interface with multi-touch and landscape support
+- Same-Wi-Fi pairing with a six-digit PIN
+- Self-contained Windows x64 EXE; no separate .NET runtime install
+- Official ViGEmBus driver installer is embedded in the EXE and launched only with your approval
+- No account, cloud relay, telemetry service, or subscription
 
-## Website
+## Download and first run
 
-Visit the [DuckyPad website](https://mrcuriousmind3-web.github.io/DuckyPad/) for downloads, setup instructions, and DuckStation controls.
+Get the latest **DuckyPad.exe** from the [Releases page](https://github.com/mrcuriousmind3-web/DuckyPad/releases/tag/latest).
 
-## Download
-
-Open the **Actions** tab and download the latest **DuckyPad-Windows** build artifact, or download the ZIP from the Releases page.
-
-1. Extract the ZIP to a folder.
-2. Run **DuckyPad.exe**.
-3. If Windows Firewall asks, allow DuckyPad on your **Private networks**.
+1. Run **DuckyPad.exe** on Windows 10 or 11.
+2. On first launch, DuckyPad checks for its virtual controller driver. If it is missing, click **Install / retry driver** and approve the Windows administrator prompt. The official driver setup is bundled inside the DuckyPad EXE; you do not need to download another file.
+3. After driver setup finishes, DuckyPad automatically retries and reports **Virtual Xbox 360 controller ready**. A restart may be required by Windows after the driver installation.
 4. Connect your phone and PC to the same Wi-Fi network.
-5. On your phone, open the HTTP address displayed in the desktop app.
+5. Open one of the local addresses displayed in the desktop app on your phone.
 6. Enter the six-digit PIN shown in the desktop app.
-7. Focus your game window on the PC and start playing.
+7. In Windows, you can verify the new device with **Test gamepad** (opens the Windows Game Controllers panel).
 
-**DuckyPad.exe is standalone:** the controller website and duck mascot are embedded inside the executable and unpacked automatically into your user profile on first run.
+The app runs as a normal user. Only the driver installer requests administrator approval, because Windows requires elevation to add a virtual controller driver. The driver is a system component and may remain installed if you later delete DuckyPad.exe.
 
-## DuckStation setup
+## DuckStation setup — no keyboard bindings
 
-DuckStation accepts keyboard input and lets you bind a keyboard key to each emulated controller button. DuckyPad's DuckStation profile sends the following keys:
+DuckyPad appears as a virtual **Xbox 360 Controller**. It sends true analog axes and standard gamepad button states.
 
-| PlayStation control | Key sent by DuckyPad |
+1. Start DuckyPad and pair your phone.
+2. Open DuckStation and go to **Settings → Controllers**.
+3. Make sure the **XInput** controller source is enabled. If you prefer, you can also use DuckStation's SDL controller source.
+4. Set **Controller Port 1** to **Analog Controller (DualShock)**.
+5. Choose **Automatic Mapping** and select the DuckyPad / Xbox 360 controller (usually shown as **XInput/0**).
+6. Choose **DuckStation / PS1** on the phone to show PlayStation-style symbols, then play.
+
+The phone's Cross (×) is sent as Xbox A, Circle (○) as Xbox B, Square (□) as Xbox X, and Triangle (△) as Xbox Y. DuckStation's automatic mapping handles that controller layout. No keyboard keys need to be assigned.
+
+## Classic layout for older games
+
+Choose **Classic** in the phone controller's Touch Layout switch. It hides the right analog stick and gives the D-pad and face buttons more room, which is useful for older games that mainly use a D-pad and a few buttons. The D-pad remains a separate digital control; the left stick remains analog.
+
+DuckyPad outputs an Xbox 360 / XInput device. Games that support XInput can use it directly. Some very old PC games support only legacy DirectInput devices and may not recognize a virtual Xbox controller; compatibility depends on the game.
+
+## Controls
+
+| Phone control | Virtual Xbox 360 input |
 | --- | --- |
-| Left stick | W / A / S / D |
-| Right stick | T / F / G / H |
-| D-pad | Arrow keys |
-| Cross | K |
-| Circle | L |
-| Square | J |
-| Triangle | I |
-| L1 / R1 | Q / E |
-| L2 / R2 | 1 / 3 |
-| Start / Select | Enter / Backspace |
-| L3 / R3 | 2 / 4 |
+| Left / right stick | Analog X/Y axes |
+| D-pad | D-pad directions |
+| A / B / X / Y | A / B / X / Y |
+| L1 / R1 | Left / right shoulder |
+| L2 / R2 | Analog triggers (0 or full press from touch) |
+| L3 / R3 | Stick clicks |
+| Start / Select | Start / Back |
 
-In DuckStation, open **Settings → Controllers**, select the controller type you use, and bind each control to the matching key above. Choose the **DuckStation** profile in the phone page. These keys match DuckStation's documented default keyboard bindings. The key labels above are the keys DuckyPad sends; DuckStation's bindings can be changed inside Settings → Controllers. Both on-screen sticks send digital direction keys, not analog axis values.
+In DuckStation mode the face-button labels are switched to PlayStation symbols, but the underlying Xbox controller mapping remains standard.
 
-## PC Games profile
+## Driver and compatibility notes
 
-The default PC profile sends keyboard keys:
+The virtual device is supplied by **ViGEmBus 1.22.0**, the final official release from Nefarius. The upstream project was archived on November 2, 2023 and is no longer actively maintained. DuckyPad pins the official release and verifies its SHA-256 before embedding it in each automated build. Compatibility with future Windows versions is not guaranteed.
 
-| DuckyPad control | Key |
-| --- | --- |
-| Left stick | W / A / S / D |
-| Right stick | I / J / K / L |
-| D-pad | Arrow keys |
-| A / B / X / Y | Space / E / Q / R |
-| L1 / R1 | Left Shift / Left Ctrl |
-| L2 / R2 | Z / C |
-| Start / Select | Enter / Escape |
-| L3 / R3 | V / B |
+Official release: [Nefarius / ViGEmBus v1.22.0](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0)
 
-Both sticks send digital up/down/left/right key presses; they do not report analog stick positions. These are keyboard inputs, not a virtual Xbox controller. Games that accept keyboard input can use this profile (and you can bind these keys in a game's own settings). **Games that require an XInput/DirectInput gamepad and do not accept keyboard input are not supported by this first release.** A virtual-gamepad driver would be needed for that compatibility; DuckyPad does not silently install one.
+## Network and privacy
 
-## How it works
-
-The Windows companion serves the controller page on port **47821** and accepts control messages over a WebSocket on the local network. A six-digit PIN is required before a phone can send input. The companion translates button presses to Windows keyboard events using the Windows SendInput API. When the phone disconnects, held keys are released.
-
-## Network and safety notes
-
-- DuckyPad is designed for a trusted home/private Wi-Fi network. Do not expose port **47821** to the public internet or forward it on your router.
-- The page uses local HTTP/WebSocket traffic; use it only on a network you trust.
-- The pairing PIN is generated when the desktop app starts. Close DuckyPad to stop the server and invalidate that PIN.
-- The game window must be focused for keyboard input to reach the game.
-- Some games block synthetic keyboard input or require administrator privileges; DuckyPad runs without elevation by default.
+- DuckyPad serves the phone controller on port **47821** over your local network.
+- Keep the app on a trusted private Wi-Fi network. Do not expose the port to the public internet or forward it on your router.
+- A six-digit PIN is generated each time the desktop app starts.
+- Control traffic stays between your paired phone and PC. DuckyPad has no account, cloud relay, or telemetry service.
+- When the phone disconnects, DuckyPad releases all held buttons and centers both analog sticks.
 
 ## Build from source
 
-Requires the .NET 10 SDK and Windows.
+Requires the .NET 10 SDK and Windows. The automated build downloads the official ViGEmBus installer, checks its published SHA-256, embeds it as an application resource, and produces the self-contained EXE.
 
-\`\`\`powershell
+```powershell
+dotnet restore .\DuckyPad.csproj
 dotnet publish .\DuckyPad.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o .\publish
-\`\`\`
+```
 
-The GitHub Actions workflow performs this publish and creates **DuckyPad.exe**, a portable ZIP, and a SHA-256 checksum for the executable. The EXE contains the web page and mascot; no extra runtime or data folder is required.
+To build an EXE with the bundled driver installer, place the official verified installer at `driver\ViGEmBus_1.22.0_x64_x86_arm64.exe` before publishing.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+DuckyPad is MIT licensed. Third-party components and driver notices are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
-DuckyPad is an independent project and is not affiliated with DuckStation, Sony, or any game publisher.
+DuckyPad is an independent project and is not affiliated with DuckStation, Sony, Microsoft, or any game publisher.
