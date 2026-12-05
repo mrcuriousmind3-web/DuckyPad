@@ -317,6 +317,9 @@ internal sealed class HostForm : Form
 
         ExtractEmbeddedFile("DuckyPad.Web.index.html", Path.Combine(webRoot, "index.html"));
         ExtractEmbeddedFile("DuckyPad.Web.duck.svg", Path.Combine(webRoot, "duck.svg"));
+        ExtractEmbeddedFile("DuckyPad.Web.app-icon.svg", Path.Combine(webRoot, "app-icon.svg"));
+        ExtractEmbeddedFile("DuckyPad.Web.apple-touch-icon.png", Path.Combine(webRoot, "apple-touch-icon.png"));
+        ExtractEmbeddedFile("DuckyPad.Web.site.webmanifest", Path.Combine(webRoot, "site.webmanifest"));
         return webRoot;
     }
 
