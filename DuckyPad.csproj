@@ -9,11 +9,18 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Product>DuckyPad</Product>
+    <Version>2.0.0</Version>
+    <Description>Wireless virtual Xbox gamepad for Windows</Description>
   </PropertyGroup>
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Nefarius.ViGEm.Client" Version="1.21.256" />
     <EmbeddedResource Include="wwwroot\index.html" LogicalName="DuckyPad.Web.index.html" />
     <EmbeddedResource Include="wwwroot\duck.svg" LogicalName="DuckyPad.Web.duck.svg" />
+    <EmbeddedResource Include="driver\ViGEmBus_1.22.0_x64_x86_arm64.exe"
+                      LogicalName="DuckyPad.DriverInstaller.exe"
+                      Condition="Exists('driver\ViGEmBus_1.22.0_x64_x86_arm64.exe')" />
   </ItemGroup>
 </Project>
