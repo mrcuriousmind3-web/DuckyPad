@@ -16,10 +16,16 @@ jobs:
     name: Publish Windows x64 app
     runs-on: windows-latest
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-        with:
-          ref: main
+      - name: Download source snapshot
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP "DuckyPad-source.zip"
+          $extract = Join-Path $env:RUNNER_TEMP "DuckyPad-source"
+          Invoke-WebRequest -Uri "https://github.com/mrcuriousmind3-web/DuckyPad/archive/refs/heads/main.zip" -OutFile $archive
+          Expand-Archive -Path $archive -DestinationPath $extract -Force
+          $sourceRoot = Get-ChildItem -Path $extract -Directory | Select-Object -First 1
+          if (-not $sourceRoot) { throw "Could not find the extracted DuckyPad source folder." }
+          Copy-Item -Path (Join-Path $sourceRoot.FullName "*") -Destination $env:GITHUB_WORKSPACE -Recurse -Force
 
       - name: Install .NET 10
         uses: actions/setup-dotnet@v4
