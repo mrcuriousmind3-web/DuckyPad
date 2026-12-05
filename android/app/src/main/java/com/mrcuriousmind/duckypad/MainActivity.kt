@@ -411,6 +411,7 @@ class MainActivity : Activity() {
 
         controllerView = NativeGamepadView(
             context = this,
+            connectionMode = connectionMode,
             sendMessage = ::send,
             sendProfile = { profile ->
                 send(JSONObject().put("type", "profile").put("profile", profile))
