@@ -1,0 +1,19 @@
+{
+  "name": "DuckyPad",
+  "short_name": "DuckyPad",
+  "description": "Your phone becomes a wireless Xbox-style gamepad for your PC.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
