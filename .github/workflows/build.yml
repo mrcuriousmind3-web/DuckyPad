@@ -35,16 +35,18 @@ jobs:
           New-Item -ItemType Directory -Force -Path .\dist | Out-Null
           $exe = Resolve-Path .\publish\DuckyPad.exe
           $hash = (Get-FileHash -Path $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          Copy-Item -Path $exe -Destination .\dist\DuckyPad.exe
           Set-Content -Path .\dist\DuckyPad.exe.sha256 -Value "$hash  DuckyPad.exe"
-          Compress-Archive -Path .\publish\* -DestinationPath .\dist\DuckyPad-win-x64.zip -CompressionLevel Optimal
+          Compress-Archive -Path .\dist\DuckyPad.exe, .\dist\DuckyPad.exe.sha256 -DestinationPath .\dist\DuckyPad-win-x64.zip -CompressionLevel Optimal
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: DuckyPad-Windows
           path: |
-            dist/DuckyPad-win-x64.zip
+            dist/DuckyPad.exe
             dist/DuckyPad.exe.sha256
+            dist/DuckyPad-win-x64.zip
           if-no-files-found: error
           retention-days: 30
 
@@ -53,6 +55,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/DuckyPad-win-x64.zip
+            dist/DuckyPad.exe
             dist/DuckyPad.exe.sha256
+            dist/DuckyPad-win-x64.zip
           generate_release_notes: true

@@ -27,7 +27,7 @@ Open the **Actions** tab and download the latest **DuckyPad-Windows** build arti
 6. Enter the six-digit PIN shown in the desktop app.
 7. Focus your game window on the PC and start playing.
 
-Keep the extracted **wwwroot** folder beside **DuckyPad.exe**. The ZIP includes both.
+**DuckyPad.exe is standalone:** the controller website and duck mascot are embedded inside the executable and unpacked automatically into your user profile on first run.
 
 ## DuckStation setup
 
@@ -84,7 +84,7 @@ Requires the .NET 10 SDK and Windows.
 dotnet publish .\DuckyPad.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o .\publish
 \`\`\`
 
-The GitHub Actions workflow performs this publish and creates a ZIP plus a SHA-256 checksum for **DuckyPad.exe**.
+The GitHub Actions workflow performs this publish and creates **DuckyPad.exe**, a portable ZIP, and a SHA-256 checksum for the executable. The EXE contains the web page and mascot; no extra runtime or data folder is required.
 
 ## License
 

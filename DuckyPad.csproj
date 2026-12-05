@@ -13,9 +13,7 @@
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <Content Include="wwwroot\**\*">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-    </Content>
+    <EmbeddedResource Include="wwwroot\index.html" LogicalName="DuckyPad.Web.index.html" />
+    <EmbeddedResource Include="wwwroot\duck.svg" LogicalName="DuckyPad.Web.duck.svg" />
   </ItemGroup>
 </Project>

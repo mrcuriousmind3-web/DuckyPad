@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Windows.Forms;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -20,16 +21,7 @@ internal static class Program
     {
         ApplicationConfiguration.Initialize();
 
-        var webRoot = Path.Combine(AppContext.BaseDirectory, "wwwroot");
-        if (!Directory.Exists(webRoot))
-        {
-            MessageBox.Show(
-                "DuckyPad could not find its wwwroot folder. Extract the complete download and keep the wwwroot folder beside DuckyPad.exe.",
-                "DuckyPad",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
-            return;
-        }
+        var webRoot = PrepareWebRoot();
 
         var controller = new ControllerServer();
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -248,6 +240,27 @@ internal sealed class HostForm : Form
         };
         button.FlatAppearance.BorderSize = 0;
         return button;
+    }
+
+    private static string PrepareWebRoot()
+    {
+        var webRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "DuckyPad",
+            "wwwroot");
+        Directory.CreateDirectory(webRoot);
+
+        ExtractEmbeddedFile("DuckyPad.Web.index.html", Path.Combine(webRoot, "index.html"));
+        ExtractEmbeddedFile("DuckyPad.Web.duck.svg", Path.Combine(webRoot, "duck.svg"));
+        return webRoot;
+    }
+
+    private static void ExtractEmbeddedFile(string resourceName, string destination)
+    {
+        using var source = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName)
+            ?? throw new InvalidOperationException($"Embedded resource {resourceName} is missing.");
+        using var target = File.Create(destination);
+        source.CopyTo(target);
     }
 
     private static IEnumerable<IPAddress> GetLocalAddresses()
