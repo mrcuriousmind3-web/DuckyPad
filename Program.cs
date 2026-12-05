@@ -153,6 +153,7 @@ internal sealed class HostForm : Form
             Size = new Size(650, 62),
             Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
             Multiline = true,
+            ScrollBars = ScrollBars.Vertical,
             ReadOnly = true,
             BorderStyle = BorderStyle.FixedSingle,
             BackColor = Color.FromArgb(12, 18, 31),
@@ -161,7 +162,7 @@ internal sealed class HostForm : Form
         };
         card.Controls.Add(_addressBox);
 
-        var copyButton = MakeButton("Copy address", 727, 84, 120, 36, false);
+        var copyButton = MakeButton("Copy addresses", 727, 84, 120, 36, false);
         copyButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         copyButton.Click += (_, _) =>
         {
