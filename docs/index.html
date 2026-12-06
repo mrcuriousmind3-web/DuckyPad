@@ -4,16 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0b1120">
-  <meta name="description" content="DuckyPad turns your phone into a wireless touch controller for your Windows PC. Free, open source, and DuckStation-ready.">
+  <meta name="description" content="DuckyPad turns your phone into a customizable wireless controller for Windows PC and Android TV. Free, open source, and DuckStation-ready.">
   <meta property="og:title" content="DuckyPad — Your phone. Your gamepad.">
-  <meta property="og:description" content="A free Wi-Fi remote gamepad for your PC, with a DuckStation profile and a very enthusiastic duck.">
+  <meta property="og:description" content="A free customizable Wi-Fi & USB-tethered remote gamepad for Windows PC and Android TV.">
   <meta property="og:type" content="website">
   <title>DuckyPad — Your phone. Your gamepad.</title>
-  <link rel="icon" href="./app-icon.svg?v=4" type="image/svg+xml">
-  <link rel="icon" href="./apple-touch-icon.png?v=4" type="image/png" sizes="180x180">
-  <link rel="shortcut icon" href="./apple-touch-icon.png?v=4">
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=4">
-  <link rel="manifest" href="./site.webmanifest?v=4">
+  <link rel="icon" href="./app-icon.svg?v=5" type="image/svg+xml">
+  <link rel="icon" href="./apple-touch-icon.png?v=5" type="image/png" sizes="180x180">
+  <link rel="shortcut icon" href="./apple-touch-icon.png?v=5">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=5">
+  <link rel="manifest" href="./site.webmanifest?v=5">
   <meta name="application-name" content="DuckyPad">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="DuckyPad">
@@ -29,6 +29,7 @@
       --yellow: #ffd653;
       --orange: #ffad43;
       --green: #72e6a4;
+      --blue: #75a8ed;
       --line: rgba(193,211,242,.13);
       --max: 1120px;
     }
@@ -52,16 +53,18 @@
     .navlinks { display: flex; align-items: center; gap: 28px; color: var(--muted); font-size: 13px; font-weight: 700; }
     .navlinks a:hover, .footer a:hover { color: var(--yellow); }
     .nav-cta { border: 1px solid rgba(255,214,83,.38); border-radius: 999px; padding: 10px 16px; color: var(--yellow); }
-    .hero { display: grid; grid-template-columns: 1.08fr .92fr; align-items: center; gap: 32px; padding: 74px 0 80px; min-height: 600px; }
+    .hero { display: grid; grid-template-columns: 1.08fr .92fr; align-items: center; gap: 32px; padding: 70px 0 76px; min-height: 580px; }
     .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--yellow); font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .18em; }
     .eyebrow:before { content: ""; width: 24px; height: 2px; background: var(--yellow); border-radius: 5px; }
-    h1 { margin: 19px 0 18px; max-width: 680px; font-size: clamp(48px, 7vw, 82px); letter-spacing: -5px; line-height: .98; }
+    h1 { margin: 19px 0 18px; max-width: 680px; font-size: clamp(46px, 7vw, 80px); letter-spacing: -4.5px; line-height: .98; }
     h1 em { color: var(--yellow); font-style: normal; }
-    .lead { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.7; max-width: 555px; }
-    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 0 20px; border-radius: 13px; font-size: 13px; font-weight: 900; transition: transform .18s, filter .18s; }
+    .lead { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.7; max-width: 565px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 11px; margin-top: 28px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 0 18px; border-radius: 13px; font-size: 13px; font-weight: 900; transition: transform .18s, filter .18s; }
     .btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
     .primary { color: #20283a; background: linear-gradient(135deg, var(--yellow), var(--orange)); box-shadow: 0 10px 28px rgba(255,190,66,.16); }
+    .greenbtn { color: #15212a; background: linear-gradient(135deg, #8df0b7, #5cd491); }
+    .bluebtn { color: #131f31; background: linear-gradient(135deg, #98c2ff, #6599e6); }
     .secondary { border: 1px solid var(--line); background: rgba(22,34,56,.75); color: var(--ink); }
     .meta { margin-top: 17px; color: #8195b5; font-size: 11px; }
     .hero-art { position: relative; min-height: 445px; display: grid; place-items: center; }
@@ -73,22 +76,23 @@
     .mascot-caption span { color: var(--yellow); }
     .mascot-sub { color: var(--muted); text-align: center; margin-top: 5px; font-size: 11px; }
     .float-chip { position: absolute; border: 1px solid var(--line); border-radius: 14px; background: rgba(18,29,49,.96); box-shadow: 0 12px 30px rgba(0,0,0,.22); padding: 12px 14px; font-size: 11px; font-weight: 850; }
-    .chip-one { left: -5px; top: 59px; transform: rotate(-5deg); }
-    .chip-two { right: -15px; bottom: 62px; transform: rotate(4deg); }
+    .chip-one { left: -5px; top: 55px; transform: rotate(-5deg); }
+    .chip-two { right: -15px; bottom: 58px; transform: rotate(4deg); }
     .chip-emoji { margin-right: 5px; }
-    .section { padding: 78px 0; border-top: 1px solid rgba(190,208,240,.08); }
-    .section-head { max-width: 660px; margin: 0 auto 37px; text-align: center; }
+    .section { padding: 74px 0; border-top: 1px solid rgba(190,208,240,.08); }
+    .section-head { max-width: 680px; margin: 0 auto 36px; text-align: center; }
     .section-head h2 { margin: 13px 0 11px; font-size: clamp(29px, 4vw, 43px); letter-spacing: -1.8px; }
     .section-head p { margin: 0; color: var(--muted); line-height: 1.7; font-size: 14px; }
     .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
-    .feature { min-height: 180px; padding: 23px; border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(145deg, rgba(23,36,59,.91), rgba(16,26,44,.91)); }
+    .feature { min-height: 176px; padding: 22px; border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(145deg, rgba(23,36,59,.91), rgba(16,26,44,.91)); }
     .feature-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px; background: rgba(255,214,83,.12); font-size: 20px; }
-    .feature h3 { margin: 18px 0 8px; font-size: 16px; }
+    .feature h3 { margin: 16px 0 8px; font-size: 16px; }
     .feature p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
-    .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
-    .setup-card { padding: 26px; border: 1px solid var(--line); border-radius: 22px; background: rgba(18,29,49,.8); }
-    .setup-card h3 { margin: 0 0 18px; font-size: 18px; }
-    .steps { display: grid; gap: 16px; }
+    .setup-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; align-items: stretch; }
+    .three-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: stretch; }
+    .setup-card { padding: 24px; border: 1px solid var(--line); border-radius: 22px; background: rgba(18,29,49,.8); display: flex; flex-direction: column; justify-content: space-between; }
+    .setup-card h3 { margin: 0 0 16px; font-size: 18px; }
+    .steps { display: grid; gap: 14px; }
     .step { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start; }
     .num { width: 28px; height: 28px; display: grid; place-items: center; background: rgba(255,214,83,.13); color: var(--yellow); border-radius: 9px; font-size: 12px; font-weight: 950; }
     .step strong { display: block; font-size: 13px; margin: 2px 0 4px; }
@@ -97,12 +101,12 @@
     .key-table td { padding: 11px 5px; border-bottom: 1px solid var(--line); color: var(--muted); }
     .key-table td:last-child { color: var(--yellow); text-align: right; font-family: ui-monospace, Consolas, monospace; font-weight: 900; }
     .key-table tr:last-child td { border-bottom: 0; }
-    .notice { margin-top: 16px; padding: 14px 16px; border: 1px solid rgba(255,214,83,.19); border-radius: 13px; background: rgba(255,214,83,.06); color: #c4cde0; font-size: 11px; line-height: 1.7; }
-    .download { padding: 36px; border: 1px solid rgba(255,214,83,.24); border-radius: 26px; background: radial-gradient(circle at 100% 0%, rgba(255,214,83,.12), transparent 42%), linear-gradient(145deg, #1b2a45, #121d31); display: flex; gap: 25px; align-items: center; justify-content: space-between; }
+    .notice { margin-top: 16px; padding: 13px 15px; border: 1px solid rgba(255,214,83,.19); border-radius: 13px; background: rgba(255,214,83,.06); color: #c4cde0; font-size: 11px; line-height: 1.65; }
+    .download { padding: 34px; border: 1px solid rgba(255,214,83,.24); border-radius: 26px; background: radial-gradient(circle at 100% 0%, rgba(255,214,83,.12), transparent 42%), linear-gradient(145deg, #1b2a45, #121d31); display: flex; gap: 25px; align-items: center; justify-content: space-between; }
     .download h2 { margin: 8px 0; font-size: clamp(26px, 4vw, 38px); letter-spacing: -1.5px; }
-    .download p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .download p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; max-width: 540px; }
     .download-actions { flex-shrink: 0; display: flex; flex-direction: column; gap: 9px; align-items: stretch; }
-    .download-actions .btn { min-width: 185px; }
+    .download-actions .btn { min-width: 225px; }
     .faq { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     details { border: 1px solid var(--line); border-radius: 15px; background: rgba(18,29,49,.65); padding: 17px 18px; }
     summary { cursor: pointer; font-size: 12px; font-weight: 850; }
@@ -110,6 +114,9 @@
     .footer { padding: 30px 0 38px; border-top: 1px solid rgba(190,208,240,.08); display: flex; justify-content: space-between; gap: 20px; color: #7e92b2; font-size: 11px; }
     .footer-links { display: flex; gap: 17px; }
     .footbrand { color: var(--yellow); font-weight: 900; }
+    @media (max-width: 920px) {
+      .three-grid { grid-template-columns: 1fr; }
+    }
     @media (max-width: 760px) {
       .wrap { width: min(var(--max), calc(100% - 30px)); }
       .nav { height: 72px; }
@@ -142,115 +149,131 @@
     <a class="brand" href="#top"><img src="./duck.svg" alt=""><span>DUCKY</span>PAD</a>
     <nav class="navlinks" aria-label="Main navigation">
       <a href="#features">Features</a>
-      <a href="#setup">How it works</a>
+      <a href="#apps">Apps &amp; TV</a>
       <a href="#duckstation">DuckStation</a>
-      <a class="nav-cta" href="#download">Get DuckyPad ↗</a>
+      <a class="nav-cta" href="#download">Download ↗</a>
     </nav>
   </header>
 
   <main id="top">
     <section class="wrap hero">
       <div>
-        <div class="eyebrow">A tiny duck. A big controller energy.</div>
+        <div class="eyebrow">A tiny duck. Big controller energy.</div>
         <h1>Your phone.<br>Your <em>gamepad.</em></h1>
-        <p class="lead">Turn your phone or tablet into a real wireless Xbox-style gamepad for Windows. True analog sticks, classic controls, DuckStation support, and no mobile app to install.</p>
+        <p class="lead">Turn your phone or tablet into a customizable wireless controller for Windows PC and Android TV. Tune stick curves, deadzones, and button placement freely — over Wi-Fi or USB tethering (PC).</p>
         <div class="actions">
-          <a class="btn primary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/latest/DuckyPad.exe">↓ Download for Windows</a>
-          <a class="btn secondary" href="https://github.com/mrcuriousmind3-web/DuckyPad">View source on GitHub ↗</a>
-          <a class="btn secondary" href="#mobile-apps">iPhone / Android apps ↓</a>
+          <a class="btn primary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/latest/DuckyPad.exe">↓ Windows .EXE</a>
+          <a class="btn greenbtn" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/android-latest/DuckyPad-Android.apk">↓ Mobile .APK</a>
+          <a class="btn bluebtn" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/tv-latest/DuckyPad-TV.apk">↓ TV .APK (Wi-Fi)</a>
+          <a class="btn secondary" href="https://github.com/mrcuriousmind3-web/DuckyPad">GitHub ↗</a>
         </div>
-        <div class="meta">Free &amp; open source · Windows 10/11 x64 · Driver installer bundled in the EXE</div>
+        <div class="meta">Free &amp; MIT open source · Windows 10/11 PC host · Android Mobile &amp; Android TV APKs · iOS Safari web app</div>
       </div>
       <div class="hero-art" aria-label="DuckyPad duck mascot">
         <div class="glow"></div>
-        <div class="float-chip chip-one"><span class="chip-emoji">📶</span> Local Wi-Fi connection</div>
+        <div class="float-chip chip-one"><span class="chip-emoji">📺</span> PC &amp; Android TV (Wi-Fi)</div>
         <div class="mascot-card">
           <img class="mascot" src="./duck.svg" alt="DuckyPad's yellow duck mascot">
-          <div class="mascot-caption">QUACK. <span>CONNECT.</span> PLAY.</div>
-          <div class="mascot-sub">Your new favourite co-op companion (even in single player).</div>
+          <div class="mascot-caption">QUACK. <span>CUSTOMIZE.</span> PLAY.</div>
+          <div class="mascot-sub">Drag-and-drop placement, stick curves, haptics, and auto-discovery.</div>
         </div>
-        <div class="float-chip chip-two"><span class="chip-emoji">🎮</span> PC + DuckStation profiles</div>
+        <div class="float-chip chip-two"><span class="chip-emoji">🎛️</span> Custom Specs &amp; Place</div>
       </div>
     </section>
 
     <section class="section" id="features">
       <div class="wrap">
         <div class="section-head">
-          <div class="eyebrow">Made for the couch</div>
-          <h2>Everything you need. Nothing you don't.</h2>
-          <p>A touch-first controller for iPhone, iPad and Android that talks directly to the DuckyPad Windows app over your local Wi-Fi.</p>
+          <div class="eyebrow">Built for every screen</div>
+          <h2>Customizable down to the deadzone.</h2>
+          <p>Native Android APK, Android TV Wi-Fi receiver, iPhone/iPad web app, and Windows host with live input monitor.</p>
         </div>
         <div class="features">
-          <article class="feature"><div class="feature-icon">🕹️</div><h3>Real analog controls</h3><p>True left and right stick axes, responsive D-pad, face buttons, bumpers, triggers, Start and Select.</p></article>
-          <article class="feature"><div class="feature-icon">📡</div><h3>Same-Wi-Fi pairing</h3><p>Connect your phone and PC on the same network using a six-digit PIN shown by the desktop app.</p></article>
-          <article class="feature"><div class="feature-icon">🦆</div><h3>DuckStation gamepad</h3><p>Shows up as an Xbox 360 / XInput controller. Use DuckStation's Automatic Mapping — no keyboard binds.</p></article>
-          <article class="feature"><div class="feature-icon">⚡</div><h3>One bundled EXE</h3><p>Self-contained Windows app with the official virtual-controller setup embedded. No separate .NET install or driver download.</p></article>
-          <article class="feature"><div class="feature-icon">🔒</div><h3>Local by design</h3><p>Control traffic stays on your home network. No account or cloud relay is part of the setup.</p></article>
-          <article class="feature"><div class="feature-icon">📱</div><h3>iPad Wide layout</h3><p>Landscape-first iPad layout with thumb-zone controls on opposite sides and shoulder buttons at the top.</p></article>
-          <article class="feature"><div class="feature-icon">🕹️</div><h3>Classic layout</h3><p>Enlarge the D-pad and action buttons for retro games, and hide the right stick for a simpler layout.</p></article>
+          <article class="feature"><div class="feature-icon">📐</div><h3>Custom Placement</h3><p>Drag any stick, D-pad, trigger, or face cluster anywhere on screen. Resize controls (0.6x–1.6x), toggle visibility, and save presets.</p></article>
+          <article class="feature"><div class="feature-icon">🎛️</div><h3>Custom Specs</h3><p>Adjust left/right stick deadzone, sensitivity, response curves, floating stick origin, Y-axis invert, 8-way D-pad slide, and analog slide triggers.</p></article>
+          <article class="feature"><div class="feature-icon">📺</div><h3>Android TV (Wi-Fi Only)</h3><p>Install DuckyPad TV on Android TV or Google TV to play games and emulators with your phone over Wi-Fi via Gamepad IME — zero extra permissions.</p></article>
+          <article class="feature"><div class="feature-icon">📡</div><h3>Auto-Discovery</h3><p>No typing IPs. DuckyPad hosts advertise on local Wi-Fi so the Android app lists nearby PCs and TVs automatically.</p></article>
+          <article class="feature"><div class="feature-icon">📳</div><h3>Rumble &amp; Haptics</h3><p>Windows forwards ViGEmBus game rumble motors to your phone alongside customizable button tap haptics.</p></article>
+          <article class="feature"><div class="feature-icon">🦆</div><h3>DuckStation &amp; Multi-Profile</h3><p>Switch instantly between Xbox/PC, PlayStation/DuckStation (× ○ □ △), and Nintendo face labels.</p></article>
         </div>
       </div>
     </section>
 
-    <section class="section" id="setup">
+    <section class="section" id="apps">
       <div class="wrap">
         <div class="section-head">
-          <div class="eyebrow">Three little steps</div>
-          <h2>Ready, set, quack.</h2>
-          <p>The public website explains the app. Your actual controller opens at a private local address shown by the Windows companion.</p>
+          <div class="eyebrow">All platforms in one ecosystem</div>
+          <h2>Pick your controller &amp; host apps.</h2>
+          <p>Pair your mobile phone with your Windows PC (Wi-Fi or USB tethering) or your Android TV (Wi-Fi only).</p>
         </div>
-        <div class="setup-grid">
+        <div class="three-grid">
           <article class="setup-card">
-            <h3>Connect your phone</h3>
-            <div class="steps">
-              <div class="step"><div class="num">1</div><div><strong>Run DuckyPad on your PC</strong><p>Download the EXE, open it, and allow it through Windows Firewall on your private network if prompted.</p></div></div>
-              <div class="step"><div class="num">2</div><div><strong>Open the local address</strong><p>For iPhone/iPad, connect both devices to Wi-Fi and open the local address in Safari. On Android, choose Wi-Fi or USB Cable in the native app; USB Cable requires a data cable and USB tethering enabled.</p></div></div>
-              <div class="step"><div class="num">3</div><div><strong>Pair and play</strong><p>Enter the six-digit PIN from your PC. Keep the game window focused and tap the controller.</p></div></div>
-            </div>
-          </article>
-          <article class="setup-card" id="duckstation">
-            <h3>DuckStation native gamepad</h3>
-            <table class="key-table" aria-label="DuckStation virtual gamepad setup">
-              <tr><td>Windows device</td><td>Xbox 360 / XInput</td></tr>
-              <tr><td>DuckStation port</td><td>Analog Controller</td></tr>
-              <tr><td>Mapping</td><td>Automatic Mapping</td></tr>
-              <tr><td>Left / right sticks</td><td>True analog axes</td></tr>
-              <tr><td>D-pad / face buttons</td><td>Native gamepad input</td></tr>
-              <tr><td>Triggers / bumpers</td><td>Native gamepad input</td></tr>
-            </table>
-            <div class="notice">Open Settings → Controllers, enable the XInput source, choose Analog Controller (DualShock) for Port 1, then select Automatic Mapping for the DuckyPad / Xbox 360 controller (usually XInput/0). No keyboard bindings needed.</div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="mobile-apps">
-      <div class="wrap">
-        <div class="section-head">
-          <div class="eyebrow">Install it on your phone</div>
-          <h2>Pick your pocket-sized controller.</h2>
-          <p>Both mobile options are free. They connect directly to the DuckyPad Windows app on the same Wi‑Fi network.</p>
-        </div>
-        <div class="setup-grid">
-          <article class="setup-card">
-            <h3>iPhone &amp; iPad — no App Store needed</h3>
-            <div class="steps">
-              <div class="step"><div class="num">1</div><div><strong>Open the local PC address in Safari</strong><p>Start DuckyPad on Windows and use the address shown in its window.</p></div></div>
-              <div class="step"><div class="num">2</div><div><strong>Share → Add to Home Screen</strong><p>Enable Open as Web App, then tap Add. The DuckyPad duck icon appears on the Home Screen.</p></div></div>
-              <div class="step"><div class="num">3</div><div><strong>Launch it like an app</strong><p>Enter the six-digit PIN. The iPad controller opens in a standalone view with its own icon.</p></div></div>
-            </div>
-            <div class="notice">This is the free iOS web-app route, not a signed IPA or App Store download. It does not need a paid Apple Developer membership.</div>
-          </article>
-          <article class="setup-card">
-            <h3>Android — installable APK</h3>
-            <div class="steps">
-              <div class="step"><div class="num">1</div><div><strong>Download DuckyPad-Android.apk</strong><p>Install the APK from the release link. Android may ask you to allow installs from your browser.</p></div></div>
-              <div class="step"><div class="num">2</div><div><strong>Choose Wi-Fi or USB Cable, then enter the matching PC IP address</strong><p>Find the matching Wi-Fi or USB tethering/RNDIS address in the DuckyPad Windows companion. For USB, connect a data cable and enable USB tethering in Android settings. You can paste the whole Windows address list; the Android app chooses the matching line.</p></div></div>
-              <div class="step"><div class="num">3</div><div><strong>Pair and play</strong><p>Enter the six-digit PIN in the native Android app. It draws its own responsive controller and sends inputs directly to the Windows companion—no WebView or browser. Android offers Wi-Fi and USB tethering modes.</p></div></div>
+            <div>
+              <h3>Android Mobile APK</h3>
+              <div class="steps">
+                <div class="step"><div class="num">1</div><div><strong>Auto-discover PC or TV</strong><p>Connect to Windows PC (Wi-Fi or USB tethering) or Android TV (Wi-Fi) with automatic LAN discovery.</p></div></div>
+                <div class="step"><div class="num">2</div><div><strong>Customize Place &amp; Specs</strong><p>Move and resize every control freely, tune stick curves, enable 8-way D-pad slide, and save presets.</p></div></div>
+                <div class="step"><div class="num">3</div><div><strong>Auto-reconnect &amp; Rumble</strong><p>Seamlessly recovers from brief Wi-Fi drops and vibrates on Windows PC rumble feedback.</p></div></div>
+              </div>
             </div>
             <div class="actions">
-              <a class="btn primary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/android-latest/DuckyPad-Android.apk">↓ Download Android APK</a>
-              <a class="btn secondary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/tag/android-latest">Android release details ↗</a>
+              <a class="btn greenbtn" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/android-latest/DuckyPad-Android.apk">↓ DuckyPad-Android.apk</a>
+            </div>
+          </article>
+
+          <article class="setup-card">
+            <div>
+              <h3>Android TV APK (Wi-Fi Only)</h3>
+              <div class="steps">
+                <div class="step"><div class="num">1</div><div><strong>Wi-Fi Only — No USB Tethering</strong><p>Runs cleanly on Android TV / Google TV over your local Wi-Fi network with zero extra permissions.</p></div></div>
+                <div class="step"><div class="num">2</div><div><strong>Gamepad IME Keyboard</strong><p>Enable &amp; select DuckyPad Wi-Fi Gamepad in TV Keyboard settings using the two big remote-friendly buttons.</p></div></div>
+                <div class="step"><div class="num">3</div><div><strong>Live TV Tester &amp; Web Support</strong><p>See inputs live on the TV screen; supports both the Mobile APK and Safari Web App over Wi-Fi.</p></div></div>
+              </div>
+            </div>
+            <div class="actions">
+              <a class="btn bluebtn" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/tv-latest/DuckyPad-TV.apk">↓ DuckyPad-TV.apk</a>
+            </div>
+          </article>
+
+          <article class="setup-card">
+            <div>
+              <h3>iPhone &amp; iPad Web App</h3>
+              <div class="steps">
+                <div class="step"><div class="num">1</div><div><strong>Open local address in Safari</strong><p>Visit the Wi-Fi address shown by DuckyPad on Windows PC or Android TV.</p></div></div>
+                <div class="step"><div class="num">2</div><div><strong>Add to Home Screen</strong><p>Tap Share → Add to Home Screen with Open as Web App enabled — no App Store needed.</p></div></div>
+                <div class="step"><div class="num">3</div><div><strong>Same Place &amp; Specs tools</strong><p>Tap Place or Specs in the web controller to drag, resize, and tune sticks &amp; triggers.</p></div></div>
+              </div>
+            </div>
+            <div class="notice">Free Safari web-app route over local Wi-Fi. Works with both Windows PC and Android TV hosts.</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="duckstation">
+      <div class="wrap">
+        <div class="setup-grid">
+          <article class="setup-card">
+            <div>
+              <h3>Windows PC Host (<code>DuckyPad.exe</code>)</h3>
+              <div class="steps">
+                <div class="step"><div class="num">1</div><div><strong>Run DuckyPad.exe</strong><p>Approve the one-time ViGEmBus driver setup if missing. Use the built-in Allow Firewall button if needed.</p></div></div>
+                <div class="step"><div class="num">2</div><div><strong>Live Input Monitor</strong><p>Verify sticks, D-pad, triggers, face buttons, and rumble levels right inside the Windows app.</p></div></div>
+                <div class="step"><div class="num">3</div><div><strong>Wi-Fi or USB Tethering</strong><p>Tap your PC in the Android app or paste the address and enter the 6-digit pairing PIN.</p></div></div>
+              </div>
+            </div>
+          </article>
+          <article class="setup-card">
+            <div>
+              <h3>DuckStation Native Gamepad</h3>
+              <table class="key-table" aria-label="DuckStation virtual gamepad setup">
+                <tr><td>Windows device</td><td>Xbox 360 / XInput</td></tr>
+                <tr><td>Android TV input</td><td>Gamepad IME Keys</td></tr>
+                <tr><td>DuckStation port</td><td>Analog Controller</td></tr>
+                <tr><td>Mapping</td><td>Automatic / Direct Map</td></tr>
+                <tr><td>Face labels</td><td>× / ○ / □ / △</td></tr>
+              </table>
+              <div class="notice">On Windows: Settings → Controllers → enable XInput → Analog Controller (DualShock) → Automatic Mapping (<code>XInput/0</code>). On Android TV: enable DuckyPad Wi-Fi Gamepad keyboard, then map Port 1 in DuckStation.</div>
             </div>
           </article>
         </div>
@@ -261,14 +284,15 @@
       <div class="wrap">
         <div class="download">
           <div>
-            <div class="eyebrow">Bring home the duck</div>
-            <h2>Let's get you playing.</h2>
-            <p>Download one EXE. The official virtual-controller driver installer is bundled and offered on first launch; approve its one-time Windows prompt, then pair an iPhone/iPad web app or native Android app.</p>
+            <div class="eyebrow">Download DuckyPad</div>
+            <h2>Ready for PC, Phone, and TV.</h2>
+            <p>Grab the Windows EXE host, Android Mobile APK, and Wi-Fi-only Android TV APK directly from GitHub Releases.</p>
           </div>
           <div class="download-actions">
-            <a class="btn primary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/latest/DuckyPad.exe">↓ DuckyPad.exe</a>
-            <a class="btn secondary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/latest/DuckyPad-win-x64.zip">↓ ZIP package</a>
-            <a class="btn secondary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/latest/DuckyPad.exe.sha256">SHA-256 checksum</a>
+            <a class="btn primary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/latest/DuckyPad.exe">↓ Windows EXE (DuckyPad.exe)</a>
+            <a class="btn greenbtn" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/android-latest/DuckyPad-Android.apk">↓ Mobile APK (DuckyPad-Android.apk)</a>
+            <a class="btn bluebtn" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/tv-latest/DuckyPad-TV.apk">↓ Android TV APK (DuckyPad-TV.apk)</a>
+            <a class="btn secondary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases">All Releases &amp; Checksums ↗</a>
           </div>
         </div>
       </div>
@@ -277,18 +301,14 @@
     <section class="section" id="faq">
       <div class="wrap">
         <div class="section-head">
-          <div class="eyebrow">A few quick answers</div>
+          <div class="eyebrow">Quick answers</div>
           <h2>Before you quack off.</h2>
         </div>
         <div class="faq">
-          <details><summary>Does the phone need an app installed?</summary><p>iPhone and iPad can use the free Safari Home Screen web app. Android has a native APK with a separately drawn landscape controller, so it does not use a browser page or WebView.</p></details>
-          <details><summary>Does it work with every PC game?</summary><p>DuckyPad appears as an Xbox 360 / XInput controller. It works with games that support XInput. Some very old games that only support legacy DirectInput devices may not recognize it.</p></details>
-          <details><summary>Does it work with DuckStation?</summary><p>Yes. Enable DuckStation's XInput source, set Port 1 to Analog Controller (DualShock), and use Automatic Mapping to select the Xbox 360 / XInput controller. No key-by-key setup is required.</p></details>
-          <details><summary>Why can't I use this public website as the controller?</summary><p>The phone controller must connect to the PC app running on your own network. The public site is the project home and download page; the private controller page is served by your PC companion.</p></details>
-          <details><summary>Can DuckyPad guarantee 0.3 ms latency?</summary><p>No fixed end-to-end latency can be guaranteed. Wi-Fi, mobile OS scheduling, PC processing and a game's input polling all contribute. DuckyPad reports network round-trip time; that is not total input-to-game latency.</p></details>
-          <details><summary>Why does it ask to install a driver?</summary><p>Windows requires a system driver to create a virtual gamepad. DuckyPad bundles the official ViGEmBus 1.22.0 installer in its EXE and launches it only after you approve the administrator prompt. The upstream driver is retired, so future Windows compatibility is not guaranteed.</p></details>
-          <details><summary>Is it really free?</summary><p>Yes. DuckyPad is open source under the MIT license. There is no subscription or paid feature.</p></details>
-          <details><summary>Is it safe to open the port to the internet?</summary><p>No. Keep the app on a trusted private Wi-Fi network and do not expose or forward its local port to the public internet.</p></details>
+          <details><summary>Does the Android TV app support USB tethering?</summary><p>No — DuckyPad TV is deliberately Wi-Fi only and excludes USB tethering. Connect your phone and TV to the same Wi-Fi network.</p></details>
+          <details><summary>How does the TV app send inputs to games without root?</summary><p>DuckyPad TV uses Android's standard Input Method Service (Gamepad IME) with no extra permissions, sending standard Android gamepad and D-pad KeyEvents once selected as the active keyboard.</p></details>
+          <details><summary>Can I move and resize buttons on both Android and iPhone?</summary><p>Yes! Tap Place to drag controls anywhere, resize them, toggle visibility, and switch presets. Tap Specs to tune stick deadzones, curves, sensitivity, 8-way D-pad slide, and triggers.</p></details>
+          <details><summary>Is it free and open source?</summary><p>Yes. DuckyPad is MIT licensed with zero accounts, subscriptions, or cloud relays.</p></details>
         </div>
       </div>
     </section>
