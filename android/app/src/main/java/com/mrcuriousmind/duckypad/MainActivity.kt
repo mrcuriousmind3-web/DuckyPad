@@ -1,7 +1,7 @@
 package com.mrcuriousmind.duckypad
 
 import android.app.Activity
-import android.app.AlertDialog
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.graphics.Color
@@ -19,14 +19,10 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
-import android.widget.ArrayAdapter
 import android.widget.Button
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.SeekBar
-import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import okhttp3.OkHttpClient
@@ -41,13 +37,6 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
-    private val background = Color.rgb(10, 16, 29)
-    private val card = Color.rgb(20, 31, 51)
-    private val yellow = Color.rgb(255, 214, 83)
-    private val brightInk = Color.rgb(244, 247, 255)
-    private val muted = Color.rgb(153, 170, 198)
-    private val green = Color.rgb(114, 230, 164)
-
     private val handler = Handler(Looper.getMainLooper())
     private val client by lazy {
         OkHttpClient.Builder()
@@ -64,6 +53,8 @@ class MainActivity : Activity() {
     private var manualDisconnect = false
     private var activeAddress = ""
     private var activePin = ""
+    private var activeHostName = ""
+    private var activeHostPlatform = "windows"
     private var reconnectAttempt = 0
     private var lastPingId = 0L
 
@@ -86,8 +77,6 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = background
-        window.navigationBarColor = background
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             window.attributes = window.attributes.apply {
                 layoutInDisplayCutoutMode =
@@ -109,19 +98,24 @@ class MainActivity : Activity() {
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
 
+        val specs = ControllerConfigStore.loadSpecs(this)
+        val theme = specs.theme
+        window.statusBarColor = theme.bgBottom
+        window.navigationBarColor = theme.bgBottom
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(20), dp(22), dp(20), dp(24))
+            setPadding(dp(18), dp(14), dp(18), dp(24))
             background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(17, 29, 49), this@MainActivity.background)
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(theme.bgTop, theme.bgBottom)
             )
         }
 
         val scroll = ScrollView(this).apply {
             isFillViewport = true
-            setBackgroundColor(this@MainActivity.background)
+            setBackgroundColor(theme.bgBottom)
             addView(
                 root,
                 android.widget.FrameLayout.LayoutParams(
@@ -131,44 +125,137 @@ class MainActivity : Activity() {
             )
         }
 
-        val brand = TextView(this).apply {
+        // Top Brand Strip
+        val topStrip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val brandTitle = TextView(this).apply {
             text = "🦆  DuckyPad"
-            textSize = 28f
-            setTextColor(yellow)
+            textSize = 23f
+            setTextColor(theme.accent)
             typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
-            gravity = Gravity.CENTER
         }
-        root.addView(brand, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(58)))
-
-        val subtitle = TextView(this).apply {
-            text = "PC & Android TV wireless gamepad · Customizable layout & specs"
-            textSize = 13f
-            setTextColor(muted)
-            gravity = Gravity.CENTER
+        val themeTag = TextView(this).apply {
+            text = theme.title.uppercase()
+            textSize = 10f
+            letterSpacing = 0.08f
+            setTextColor(theme.ink)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(10), dp(5), dp(10), dp(5))
+            background = rounded(theme.controlBottom, 99, theme.chassisRim)
         }
-        root.addView(subtitle, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        topStrip.addView(brandTitle, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        topStrip.addView(themeTag)
+        root.addView(topStrip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
-        val panel = LinearLayout(this).apply {
+        // Illustrated Mascot Hero Card
+        val heroCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(18), dp(16), dp(18))
-            background = rounded(card, dp(18), Color.rgb(49, 67, 96))
+            setPadding(dp(12), dp(8), dp(12), dp(14))
+            background = rounded(theme.chassisFill, 20, theme.chassisRim)
         }
+        val heroArt = DuckHeroView(this).apply { setTheme(theme) }
+        heroCard.addView(heroArt, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(152)))
+
+        val heroHeading = TextView(this).apply {
+            text = "Your phone. Your custom gamepad."
+            textSize = 17f
+            setTextColor(theme.ink)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+        }
+        val heroSub = TextView(this).apply {
+            text = "Play Windows PC & Android TV games over Wi-Fi or PC USB cable.\nTune curves, themes, turbo & button placement freely."
+            textSize = 11.5f
+            setTextColor(theme.muted)
+            gravity = Gravity.CENTER
+            setPadding(dp(6), dp(4), dp(6), 0)
+            setLineSpacing(dp(2).toFloat(), 1f)
+        }
+        heroCard.addView(heroHeading)
+        heroCard.addView(heroSub)
         root.addView(
-            panel,
+            heroCard,
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(18)
+                topMargin = dp(12)
                 bottomMargin = dp(12)
             }
         )
 
-        val heading = TextView(this).apply {
-            text = "CHOOSE HOW TO CONNECT"
+        // Two Illustrated Quick Studio Action Tiles
+        val studioRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val layoutStudioBtn = Button(this).apply {
+            text = "📐  Layout Studio\nMove, resize & presets"
+            isAllCaps = false
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(theme.ink)
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = rounded(theme.controlBottom, 14, theme.chassisRim)
+            setOnClickListener { showOfflineCustomEditor() }
+        }
+        val controlsStudioBtn = Button(this).apply {
+            text = "🎛️  Controls Settings\nCurves, themes & turbo"
+            isAllCaps = false
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(theme.ink)
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = rounded(theme.controlBottom, 14, theme.chassisRim)
+            setOnClickListener {
+                openControlsSettings { showConnectScreen(message) }
+            }
+        }
+        studioRow.addView(layoutStudioBtn, LinearLayout.LayoutParams(0, dp(64), 1f).apply { rightMargin = dp(5) })
+        studioRow.addView(controlsStudioBtn, LinearLayout.LayoutParams(0, dp(64), 1f).apply { leftMargin = dp(5) })
+        root.addView(
+            studioRow,
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = dp(12)
+            }
+        )
+
+        // Status / Error Banner (if any)
+        if (message != null) {
+            val alertBanner = TextView(this).apply {
+                text = "⚠  $message"
+                textSize = 12f
+                setTextColor(Color.rgb(255, 198, 172))
+                setPadding(dp(14), dp(10), dp(14), dp(10))
+                background = rounded(Color.rgb(66, 30, 38), 12, Color.rgb(185, 88, 98))
+            }
+            root.addView(
+                alertBanner,
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = dp(12)
+                }
+            )
+        }
+
+        // Main Pairing Card
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+            background = rounded(theme.chassisFill, 18, theme.chassisRim)
+        }
+        root.addView(
+            panel,
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = dp(12)
+            }
+        )
+
+        panel.addView(TextView(this).apply {
+            text = "PAIR WITH YOUR PC OR TV"
             textSize = 11f
             letterSpacing = .12f
-            setTextColor(yellow)
+            setTextColor(theme.accent)
             typeface = Typeface.DEFAULT_BOLD
-        }
-        panel.addView(heading)
+        })
 
         val prefs = getSharedPreferences("duckypad", Context.MODE_PRIVATE)
         connectionMode = prefs.getString("connectionMode", "wifi") ?: "wifi"
@@ -178,13 +265,13 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
         val wifiButton = Button(this).apply {
-            text = "WI-FI (PC & TV)"
+            text = "📶  WI-FI (PC & TV)"
             isAllCaps = false
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
         }
         val usbButton = Button(this).apply {
-            text = "USB CABLE (PC)"
+            text = "🔌  USB CABLE (PC)"
             isAllCaps = false
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
@@ -193,23 +280,47 @@ class MainActivity : Activity() {
         modeRow.addView(usbButton, LinearLayout.LayoutParams(0, dp(44), 1f).apply { leftMargin = dp(5) })
         panel.addView(modeRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)).apply { topMargin = dp(10) })
 
+        val addrRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         val addressInput = EditText(this).apply {
             setSingleLine(true)
-            hint = "PC or TV Wi-Fi address  •  192.168.1.2:47821"
+            hint = "192.168.1.2:47821"
             setText(prefs.getString("address_$connectionMode", if (connectionMode == "wifi") prefs.getString("address", "") else ""))
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
             imeOptions = EditorInfo.IME_ACTION_NEXT
             textSize = 14f
-            setTextColor(brightInk)
+            setTextColor(theme.ink)
             setHintTextColor(Color.rgb(112, 130, 158))
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = rounded(Color.rgb(10, 19, 34), dp(12), Color.rgb(55, 75, 108))
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = rounded(theme.bgBottom, 11, theme.chassisRim)
         }
-        panel.addView(addressInput, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(50)).apply { topMargin = dp(12) })
+        val pasteBtn = Button(this).apply {
+            text = "Paste"
+            isAllCaps = false
+            textSize = 11.5f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(theme.ink)
+            background = rounded(theme.controlTop, 11, theme.chassisRim)
+            setOnClickListener {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                val clip = cm?.primaryClip?.getItemAt(0)?.coerceToText(this@MainActivity)?.toString()?.trim()
+                if (!clip.isNullOrBlank()) {
+                    addressInput.setText(clip)
+                    Toast.makeText(this@MainActivity, "Pasted address", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this@MainActivity, "Clipboard is empty", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        addrRow.addView(addressInput, LinearLayout.LayoutParams(0, dp(48), 1f).apply { rightMargin = dp(6) })
+        addrRow.addView(pasteBtn, LinearLayout.LayoutParams(dp(66), dp(48)))
+        panel.addView(addrRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(50)).apply { topMargin = dp(12) })
 
         val modeHelp = TextView(this).apply {
             textSize = 11f
-            setTextColor(muted)
+            setTextColor(theme.muted)
             gravity = Gravity.CENTER
             setPadding(dp(4), dp(8), dp(4), dp(2))
             setLineSpacing(dp(2).toFloat(), 1f)
@@ -226,20 +337,20 @@ class MainActivity : Activity() {
                 prefs.getString("address_$connectionMode", if (connectionMode == "wifi") prefs.getString("address", "") else "")
             )
             addressInput.hint = if (connectionMode == "usb")
-                "USB tether PC address  •  192.168.42.x:47821"
+                "USB tether IP  •  192.168.42.x:47821"
             else
-                "PC or TV Wi-Fi address  •  192.168.1.2:47821"
+                "PC or TV IP  •  192.168.1.2:47821"
 
-            val selected = rounded(yellow, dp(12), yellow)
-            val unselected = rounded(Color.rgb(26, 42, 65), dp(12), Color.rgb(55, 75, 108))
+            val selected = rounded(theme.accent, 11, theme.accent)
+            val unselected = rounded(theme.controlBottom, 11, theme.chassisRim)
             wifiButton.background = if (connectionMode == "wifi") selected else unselected
             usbButton.background = if (connectionMode == "usb") selected else unselected
-            wifiButton.setTextColor(if (connectionMode == "wifi") Color.rgb(30, 37, 52) else brightInk)
-            usbButton.setTextColor(if (connectionMode == "usb") Color.rgb(30, 37, 52) else brightInk)
+            wifiButton.setTextColor(if (connectionMode == "wifi") Color.rgb(24, 30, 44) else theme.ink)
+            usbButton.setTextColor(if (connectionMode == "usb") Color.rgb(24, 30, 44) else theme.ink)
             modeHelp.text = if (connectionMode == "usb") {
-                "USB cable mode works with Windows PC via Android USB tethering (not available for TV). Plug in a data cable and enable USB tethering."
+                "USB cable mode works with Windows PC via Android USB tethering (TV uses Wi-Fi only)."
             } else {
-                "Wi-Fi mode connects to DuckyPad on Windows PC or Android TV on the same Wi-Fi network."
+                "Wi-Fi mode works with both Windows PC and Android TV on the same Wi-Fi network."
             }
         }
         wifiButton.setOnClickListener { selectMode("wifi") }
@@ -248,32 +359,32 @@ class MainActivity : Activity() {
 
         val pinInput = EditText(this).apply {
             setSingleLine(true)
-            hint = "Six-digit pairing PIN"
+            hint = "000000  (6-Digit PIN)"
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
             imeOptions = EditorInfo.IME_ACTION_DONE
             setText(prefs.getString("pin", ""))
-            textSize = 17f
-            letterSpacing = .18f
+            textSize = 18f
+            letterSpacing = .22f
             gravity = Gravity.CENTER
-            setTextColor(brightInk)
+            setTextColor(theme.accent)
             setHintTextColor(Color.rgb(112, 130, 158))
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            background = rounded(Color.rgb(10, 19, 34), dp(12), Color.rgb(55, 75, 108))
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = rounded(theme.bgBottom, 11, theme.chassisRim)
         }
         panel.addView(pinInput, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(50)).apply { topMargin = dp(10) })
 
         val connectButton = Button(this).apply {
-            text = "CONNECT"
+            text = "CONNECT & PLAY"
             isAllCaps = false
-            textSize = 14f
+            textSize = 14.5f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(30, 37, 52))
-            background = rounded(yellow, dp(13))
+            setTextColor(Color.rgb(24, 30, 44))
+            background = rounded(theme.accent, 13)
             setOnClickListener {
                 connectToHost(addressInput.text.toString(), pinInput.text.toString(), connectionMode)
             }
         }
-        panel.addView(connectButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(50)).apply { topMargin = dp(14) })
+        panel.addView(connectButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52)).apply { topMargin = dp(14) })
         pinInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) {
                 connectToHost(addressInput.text.toString(), pinInput.text.toString(), connectionMode)
@@ -281,11 +392,11 @@ class MainActivity : Activity() {
             } else false
         }
 
-        // Nearby Auto-Discovered Hosts Card
+        // Nearby Auto-Discovered Devices Card + Recent Hosts
         val discoverPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = rounded(card, dp(18), Color.rgb(49, 67, 96))
+            background = rounded(theme.chassisFill, 18, theme.chassisRim)
         }
         root.addView(
             discoverPanel,
@@ -299,19 +410,19 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val discoverTitle = TextView(this).apply {
-            text = "NEARBY PC & TV ON WI-FI"
+            text = "📡  NEARBY PC & TV RADAR"
             textSize = 11f
             letterSpacing = .12f
-            setTextColor(yellow)
+            setTextColor(theme.accent)
             typeface = Typeface.DEFAULT_BOLD
         }
         val scanBtn = Button(this).apply {
-            text = "Scan"
+            text = "Rescan"
             isAllCaps = false
             textSize = 11f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(brightInk)
-            background = rounded(Color.rgb(32, 50, 80), dp(9), Color.rgb(70, 92, 128))
+            setTextColor(theme.ink)
+            background = rounded(theme.controlTop, 9, theme.chassisRim)
             setPadding(dp(12), dp(4), dp(12), dp(4))
         }
         discoverHeader.addView(discoverTitle, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -319,21 +430,47 @@ class MainActivity : Activity() {
         discoverPanel.addView(discoverHeader)
 
         val scanStatus = TextView(this).apply {
-            text = "Scanning local Wi-Fi for DuckyPad hosts…"
+            text = "Scanning Wi-Fi & local links for DuckyPad hosts…"
             textSize = 11f
-            setTextColor(muted)
-            setPadding(0, dp(6), 0, dp(6))
+            setTextColor(theme.muted)
+            setPadding(0, dp(6), 0, dp(4))
         }
         discoverPanel.addView(scanStatus)
 
-        val listBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
+        val listBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         discoverPanel.addView(listBox)
+
+        fun addHostTile(icon: String, titleStr: String, subtitleStr: String, targetAddr: String, targetMode: String, targetName: String, targetPlatform: String) {
+            val btn = Button(this).apply {
+                text = "$icon  $titleStr\n$subtitleStr"
+                isAllCaps = false
+                gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                textSize = 12f
+                setTextColor(theme.ink)
+                setPadding(dp(12), dp(9), dp(12), dp(9))
+                background = rounded(theme.bgBottom, 11, theme.chassisRim)
+                setOnClickListener {
+                    activeHostName = targetName
+                    activeHostPlatform = targetPlatform
+                    selectMode(targetMode, saveCurrent = false)
+                    addressInput.setText(targetAddr)
+                    pinInput.requestFocus()
+                    Toast.makeText(this@MainActivity, "Selected $titleStr — enter 6-digit PIN", Toast.LENGTH_SHORT).show()
+                }
+            }
+            listBox.addView(
+                btn,
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = dp(6)
+                }
+            )
+        }
+
+        val recents = ControllerConfigStore.loadRecentHosts(this)
 
         fun triggerScan() {
             scanBtn.isEnabled = false
-            scanStatus.text = "Scanning Wi-Fi & local adapters…"
+            scanStatus.text = "Scanning Wi-Fi for PC & Android TV hosts…"
             listBox.removeAllViews()
             thread(name = "DuckyPadLanScan") {
                 val hosts = LanScanner.scan(1050)
@@ -342,33 +479,23 @@ class MainActivity : Activity() {
                     scanBtn.isEnabled = true
                     listBox.removeAllViews()
                     if (hosts.isEmpty()) {
-                        scanStatus.text = "No host auto-detected yet. Make sure DuckyPad is open on your PC or TV, or type its IP above."
+                        scanStatus.text = if (recents.isNotEmpty()) {
+                            "No active broadcast found yet. Recent devices:"
+                        } else {
+                            "No host detected yet. Open DuckyPad on PC or TV on the same Wi-Fi, then tap Rescan."
+                        }
+                        for (r in recents) {
+                            val icon = if (r.platform == "tv") "📺" else "🖥️"
+                            addHostTile(icon, "${r.name} (Recent)", "${r.mode.uppercase()} · ${r.address}", r.address, r.mode, r.name, r.platform)
+                        }
                     } else {
-                        scanStatus.text = "Tap a device below to fill its address:"
+                        scanStatus.text = "Tap any discovered host below to auto-fill:"
                         for (host in hosts) {
                             val icon = if (host.platform == "tv") "📺" else "🖥️"
-                            val platText = if (host.platform == "tv") "Android TV · Wi-Fi only" else "Windows PC · ${host.label}"
-                            val btn = Button(this).apply {
-                                text = "$icon  ${host.name}  ($platText)\n${host.ip}:${host.port}"
-                                isAllCaps = false
-                                gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                                textSize = 12f
-                                setTextColor(brightInk)
-                                setPadding(dp(12), dp(8), dp(12), dp(8))
-                                background = rounded(Color.rgb(12, 22, 38), dp(11), Color.rgb(55, 76, 112))
-                                setOnClickListener {
-                                    selectMode(if (host.usb && !host.wifiOnly) "usb" else "wifi", saveCurrent = false)
-                                    addressInput.setText("${host.ip}:${host.port}")
-                                    pinInput.requestFocus()
-                                    Toast.makeText(this@MainActivity, "Selected ${host.name}. Enter PIN to connect.", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                            listBox.addView(
-                                btn,
-                                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                                    topMargin = dp(6)
-                                }
-                            )
+                            val desc = if (host.platform == "tv") "Android TV · Wi-Fi only · ${host.ip}:${host.port}"
+                            else "Windows PC · ${host.label} · ${host.ip}:${host.port}"
+                            val mode = if (host.usb && !host.wifiOnly) "usb" else "wifi"
+                            addHostTile(icon, host.name, desc, "${host.ip}:${host.port}", mode, host.name, host.platform)
                         }
                     }
                 }
@@ -377,53 +504,38 @@ class MainActivity : Activity() {
         scanBtn.setOnClickListener { triggerScan() }
         triggerScan()
 
-        // Customize Layout & Specs Offline Button
-        val customizeRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+        val footerNote = TextView(this).apply {
+            text = "DuckyPad Mobile v2.1 · Zero telemetry · PC & TV Gamepad"
+            textSize = 11f
+            setTextColor(theme.muted)
             gravity = Gravity.CENTER
+            setPadding(dp(8), dp(4), dp(8), dp(6))
         }
-        val layoutEditorBtn = Button(this).apply {
-            text = "✎ Customize Placement"
-            isAllCaps = false
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(brightInk)
-            background = rounded(Color.rgb(28, 43, 68), dp(11), Color.rgb(66, 88, 124))
-            setOnClickListener { showOfflineCustomEditor() }
-        }
-        val specsEditorBtn = Button(this).apply {
-            text = "⚙ Controller Specs"
-            isAllCaps = false
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(brightInk)
-            background = rounded(Color.rgb(28, 43, 68), dp(11), Color.rgb(66, 88, 124))
-            setOnClickListener { showSpecsDialog() }
-        }
-        customizeRow.addView(layoutEditorBtn, LinearLayout.LayoutParams(0, dp(44), 1f).apply { rightMargin = dp(5) })
-        customizeRow.addView(specsEditorBtn, LinearLayout.LayoutParams(0, dp(44), 1f).apply { leftMargin = dp(5) })
-        root.addView(customizeRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)))
-
-        val status = TextView(this).apply {
-            text = message ?: "Free • Native controls • Custom placement & specs • PC + TV"
-            textSize = 12f
-            setTextColor(if (message == null) muted else Color.rgb(255, 170, 140))
-            gravity = Gravity.CENTER
-            setPadding(dp(8), dp(12), dp(8), dp(8))
-        }
-        root.addView(status, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        root.addView(footerNote)
 
         setContentView(scroll)
     }
 
+    private fun openControlsSettings(onSaved: ((ControllerSpecs) -> Unit)? = null) {
+        val current = controllerView?.getSpecs() ?: ControllerConfigStore.loadSpecs(this)
+        ControlsSettingsDialog.show(this, current) { updated ->
+            controllerView?.updateSpecs(updated)
+            if (controllerView != null) {
+                if (updated.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+            onSaved?.invoke(updated)
+        }
+    }
+
     private fun showOfflineCustomEditor() {
-        enterFullscreenLandscape()
+        enterFullscreenLandscape(ControllerConfigStore.loadSpecs(this).keepScreenOn)
         val view = NativeGamepadView(
             context = this,
             connectionMode = connectionMode,
             sendMessage = {},
             sendProfile = {},
-            onOpenSpecs = { showSpecsDialog() },
+            onOpenSpecs = { openControlsSettings() },
             onPulseHaptic = {},
             disconnect = { showConnectScreen() }
         ).apply {
@@ -519,8 +631,13 @@ class MainActivity : Activity() {
                         connected = true
                         hasPairedCurrentSession = true
                         reconnectAttempt = 0
-                        val host = message.optString("host", "windows")
+                        val host = message.optString("host", activeHostPlatform)
+                        val hostName = message.optString("hostName", activeHostName.ifBlank { address })
                         val wifiOnly = message.optBoolean("wifiOnly", false)
+                        ControllerConfigStore.recordRecentHost(
+                            this@MainActivity,
+                            RecentHost(hostName, address, host, if (wifiOnly) "wifi" else mode)
+                        )
                         if (controllerView == null) {
                             showController(ControllerConfigStore.loadProfile(this@MainActivity), host, wifiOnly)
                         } else {
@@ -589,14 +706,15 @@ class MainActivity : Activity() {
     private fun scheduleReconnect() {
         reconnectAttempt++
         val delayMs = minOf(4000L, 500L shl (reconnectAttempt - 1))
-        controllerView?.setConnectionState(false, "RETRY #${reconnectAttempt}")
+        controllerView?.setConnectionState(false, "RETRY #$reconnectAttempt")
         handler.removeCallbacks(reconnectRunnable)
         handler.postDelayed(reconnectRunnable, delayMs)
     }
 
-    private fun enterFullscreenLandscape() {
+    private fun enterFullscreenLandscape(keepAwake: Boolean) {
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (keepAwake) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = (
             View.SYSTEM_UI_FLAG_FULLSCREEN or
@@ -627,7 +745,8 @@ class MainActivity : Activity() {
     }
 
     private fun showController(initialProfile: String, hostPlatform: String, wifiOnly: Boolean) {
-        enterFullscreenLandscape()
+        val specs = ControllerConfigStore.loadSpecs(this)
+        enterFullscreenLandscape(specs.keepScreenOn)
         val view = NativeGamepadView(
             context = this,
             connectionMode = connectionMode,
@@ -635,8 +754,20 @@ class MainActivity : Activity() {
             sendProfile = { profile ->
                 send(JSONObject().put("type", "profile").put("profile", profile))
             },
-            onOpenSpecs = { showSpecsDialog() },
-            onPulseHaptic = { level -> pulseVibration(if (level >= 2) 15L else 8L, 70) },
+            onOpenSpecs = { openControlsSettings() },
+            onPulseHaptic = { level ->
+                val dur = when (level) {
+                    3 -> 22L
+                    2 -> 14L
+                    else -> 7L
+                }
+                val amp = when (level) {
+                    3 -> 145
+                    2 -> 95
+                    else -> 55
+                }
+                pulseVibration(dur, amp)
+            },
             disconnect = {
                 disconnectSocket()
                 showConnectScreen()
@@ -651,143 +782,14 @@ class MainActivity : Activity() {
         setContentView(view)
     }
 
-    private fun showSpecsDialog() {
-        val current = (controllerView?.getSpecs() ?: ControllerConfigStore.loadSpecs(this)).copy()
-
-        val wrap = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(14), dp(18), dp(8))
-            setBackgroundColor(Color.rgb(16, 26, 44))
-        }
-        val scroll = ScrollView(this).apply { addView(wrap) }
-
-        fun sectionHeader(title: String) {
-            wrap.addView(TextView(this).apply {
-                text = title
-                textSize = 12f
-                letterSpacing = .1f
-                setTextColor(yellow)
-                typeface = Typeface.DEFAULT_BOLD
-                setPadding(0, dp(10), 0, dp(4))
-            })
-        }
-
-        fun sliderRow(label: String, maxProgress: Int, initialProgress: Int, formatter: (Int) -> String, onChange: (Int) -> Unit) {
-            val tv = TextView(this).apply {
-                text = "$label: ${formatter(initialProgress)}"
-                textSize = 12f
-                setTextColor(brightInk)
-            }
-            val bar = SeekBar(this).apply {
-                max = maxProgress
-                progress = initialProgress
-                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                    override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
-                        tv.text = "$label: ${formatter(p)}"
-                        onChange(p)
-                    }
-                    override fun onStartTrackingTouch(sb: SeekBar?) {}
-                    override fun onStopTrackingTouch(sb: SeekBar?) {}
-                })
-            }
-            wrap.addView(tv)
-            wrap.addView(bar)
-        }
-
-        fun spinnerRow(label: String, items: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit) {
-            wrap.addView(TextView(this).apply {
-                text = label
-                textSize = 12f
-                setTextColor(brightInk)
-                setPadding(0, dp(6), 0, dp(2))
-            })
-            val sp = Spinner(this).apply {
-                adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, items)
-                setSelection(selectedIndex.coerceIn(0, items.lastIndex))
-                onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-                    override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, pos: Int, id: Long) {
-                        (view as? TextView)?.setTextColor(brightInk)
-                        onSelect(pos)
-                    }
-                    override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
-                }
-            }
-            wrap.addView(sp)
-        }
-
-        fun checkRow(label: String, checked: Boolean, onToggle: (Boolean) -> Unit) {
-            val cb = CheckBox(this).apply {
-                text = label
-                isChecked = checked
-                setTextColor(brightInk)
-                setOnCheckedChangeListener { _, isChecked -> onToggle(isChecked) }
-            }
-            wrap.addView(cb)
-        }
-
-        sectionHeader("LEFT ANALOG STICK")
-        sliderRow("Deadzone", 25, (current.leftDeadzone * 100f).roundToInt(), { "$it%" }) {
-            current.leftDeadzone = it / 100f
-        }
-        sliderRow("Sensitivity", 24, ((current.leftSensitivity - 0.6f) / 0.05f).roundToInt(), {
-            String.format(java.util.Locale.US, "%.2fx", 0.6f + it * 0.05f)
-        }) { current.leftSensitivity = 0.6f + it * 0.05f }
-        spinnerRow("Response curve", StickCurve.entries.map { it.label }, StickCurve.entries.indexOf(current.leftCurve)) {
-            current.leftCurve = StickCurve.entries[it]
-        }
-        checkRow("Floating origin on touch", current.leftDynamic) { current.leftDynamic = it }
-        checkRow("Invert Y axis", current.leftInvertY) { current.leftInvertY = it }
-
-        sectionHeader("RIGHT ANALOG STICK")
-        sliderRow("Deadzone", 25, (current.rightDeadzone * 100f).roundToInt(), { "$it%" }) {
-            current.rightDeadzone = it / 100f
-        }
-        sliderRow("Sensitivity", 24, ((current.rightSensitivity - 0.6f) / 0.05f).roundToInt(), {
-            String.format(java.util.Locale.US, "%.2fx", 0.6f + it * 0.05f)
-        }) { current.rightSensitivity = 0.6f + it * 0.05f }
-        spinnerRow("Response curve", StickCurve.entries.map { it.label }, StickCurve.entries.indexOf(current.rightCurve)) {
-            current.rightCurve = StickCurve.entries[it]
-        }
-        checkRow("Floating origin on touch", current.rightDynamic) { current.rightDynamic = it }
-        checkRow("Invert Y axis", current.rightInvertY) { current.rightInvertY = it }
-
-        sectionHeader("D-PAD, TRIGGERS & FEEDBACK")
-        checkRow("8-way slide across D-pad", current.dpadSlide) { current.dpadSlide = it }
-        spinnerRow("L2 / R2 Trigger mode", TriggerMode.entries.map { it.label }, TriggerMode.entries.indexOf(current.triggerMode)) {
-            current.triggerMode = TriggerMode.entries[it]
-        }
-        spinnerRow("Touch haptic strength", listOf("Off", "Light", "Medium"), current.hapticLevel) {
-            current.hapticLevel = it
-        }
-        checkRow("Forward PC rumble vibration", current.rumbleSync) { current.rumbleSync = it }
-        sliderRow("Controller opacity", 30, ((current.opacity - 0.4f) / 0.02f).roundToInt(), {
-            "${(40 + it * 2)}%"
-        }) { current.opacity = (0.4f + it * 0.02f).coerceIn(0.4f, 1.0f) }
-
-        AlertDialog.Builder(this)
-            .setTitle("Controller Specs & Tuning")
-            .setView(scroll)
-            .setNeutralButton("Reset Defaults") { _, _ ->
-                val defaults = ControllerSpecs()
-                ControllerConfigStore.saveSpecs(this, defaults)
-                controllerView?.updateSpecs(defaults)
-                Toast.makeText(this, "Reset specs to defaults", Toast.LENGTH_SHORT).show()
-            }
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Save") { _, _ ->
-                ControllerConfigStore.saveSpecs(this, current)
-                controllerView?.updateSpecs(current)
-            }
-            .show()
-    }
-
     private fun handleRumble(large: Int, small: Int) {
         val specs = controllerView?.getSpecs() ?: return
         if (!specs.rumbleSync) return
         val strength = max(large, small)
         if (strength < 16) return
-        val amp = ((strength / 255f) * 235f).toInt().coerceIn(30, 255)
-        pulseVibration(40L, amp)
+        val scaled = ((strength / 255f) * 235f * specs.rumbleIntensity).roundToInt().coerceIn(24, 255)
+        controllerView?.pulseRumbleGlow(strength / 255f)
+        pulseVibration(45L, scaled)
     }
 
     private fun pulseVibration(durationMs: Long, amplitude: Int) {
@@ -831,7 +833,7 @@ class MainActivity : Activity() {
     private fun rounded(color: Int, radius: Int, stroke: Int? = null) =
         GradientDrawable().apply {
             setColor(color)
-            cornerRadius = radius.toFloat()
+            cornerRadius = dp(radius).toFloat()
             if (stroke != null) setStroke(dp(1), stroke)
         }
 

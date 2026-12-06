@@ -7,23 +7,32 @@ import android.graphics.DashPathEffect
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.os.Handler
+import android.os.Looper
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import org.json.JSONObject
+import java.util.Locale
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.round
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Fully native, canvas-rendered gamepad with live drag-and-drop placement editor,
- * customizable stick/trigger/D-pad specs, multi-touch pointer tracking, and safe cutouts.
+ * Illustrated, theme-aware native canvas gamepad with ergonomic chassis silhouette,
+ * 3D tactile domes, octagon/circle gates, turbo rapid-fire, toggle/analog triggers,
+ * and a Placement Studio with smart alignment guides.
  */
 class NativeGamepadView(
     context: Context,
@@ -66,23 +75,48 @@ class NativeGamepadView(
     private val stickOrigins = mutableMapOf<String, PointValue>()
     private val stickValues = mutableMapOf("left" to PointValue(), "right" to PointValue())
     private val triggerValues = mutableMapOf("l2" to 0f, "r2" to 0f)
+    private val toggledTriggers = mutableSetOf<String>()
     private val activeButtons = mutableSetOf<String>()
+    private val physicalHeldButtons = mutableSetOf<String>()
+
+    private val turboHandler = Handler(Looper.getMainLooper())
+    private var turboPhaseOn = true
+    private val turboTicker = object : Runnable {
+        override fun run() {
+            if (!editMode && !previewOnly && specs.turboEnabled) {
+                val activeTurbo = physicalHeldButtons.filter { specs.turboControls.contains(it) }
+                if (activeTurbo.isNotEmpty()) {
+                    turboPhaseOn = !turboPhaseOn
+                    for (ctrl in activeTurbo) {
+                        emitButtonState(ctrl, turboPhaseOn)
+                    }
+                    invalidate()
+                } else {
+                    turboPhaseOn = true
+                }
+            }
+            val halfPeriodMs = (500L / specs.turboRateHz.coerceIn(4, 25)).coerceAtLeast(20L)
+            turboHandler.postDelayed(this, halfPeriodMs)
+        }
+    }
 
     private var profile = ControllerConfigStore.loadProfile(context)
     private var activePreset = ControllerConfigStore.loadActivePreset(context)
     private var placements = ControllerConfigStore.loadPlacements(context, activePreset)
     private var specs = ControllerConfigStore.loadSpecs(context)
 
-    private var hostPlatform = "windows"
     private var connected = true
     private var statusBadge = if (connectionMode == "usb") "USB" else "WI-FI"
     private var networkRtt = "NET —"
     private var previewOnly = false
+    private var rumbleGlow = 0f
 
     private var editMode = false
     private var gridSnap = true
     private var selectedPlaceId = "leftStick"
     private var dragState: DragState? = null
+    private var activeSnapGuideX: Float? = null
+    private var activeSnapGuideY: Float? = null
 
     private var insetLeftDp = 0f
     private var insetTopDp = 0f
@@ -104,21 +138,26 @@ class NativeGamepadView(
     private var edGridRect = RectF()
     private var edMinusRect = RectF()
     private var edPlusRect = RectF()
+    private var edMirrorRect = RectF()
     private var edVisRect = RectF()
     private var edResetRect = RectF()
     private var edDoneRect = RectF()
-
-    private val bg = Color.rgb(9, 15, 27)
-    private val border = Color.rgb(48, 65, 92)
-    private val ink = Color.rgb(244, 247, 255)
-    private val muted = Color.rgb(151, 169, 198)
-    private val yellow = Color.rgb(255, 214, 83)
-    private val green = Color.rgb(114, 230, 164)
 
     init {
         isFocusable = true
         isClickable = true
         setLayerType(View.LAYER_TYPE_HARDWARE, null)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        turboHandler.removeCallbacks(turboTicker)
+        turboHandler.postDelayed(turboTicker, 50L)
+    }
+
+    override fun onDetachedFromWindow() {
+        turboHandler.removeCallbacks(turboTicker)
+        super.onDetachedFromWindow()
     }
 
     fun setSafeInsets(leftPx: Int, topPx: Int, rightPx: Int, bottomPx: Int) {
@@ -132,7 +171,7 @@ class NativeGamepadView(
     fun setPreviewOnly(preview: Boolean) {
         previewOnly = preview
         if (preview) {
-            statusBadge = "PREVIEW"
+            statusBadge = "STUDIO"
             networkRtt = "OFFLINE"
             editMode = true
         }
@@ -140,9 +179,8 @@ class NativeGamepadView(
     }
 
     fun setHostInfo(platform: String, wifiOnly: Boolean) {
-        hostPlatform = platform
         statusBadge = when {
-            previewOnly -> "PREVIEW"
+            previewOnly -> "STUDIO"
             platform == "tv" || wifiOnly -> "TV WI-FI"
             connectionMode == "usb" -> "USB"
             else -> "WI-FI"
@@ -161,18 +199,25 @@ class NativeGamepadView(
     }
 
     fun updateSpecs(next: ControllerSpecs) {
-        specs = next
-        ControllerConfigStore.saveSpecs(context, next)
+        specs = next.deepCopy()
+        ControllerConfigStore.saveSpecs(context, specs)
         invalidate()
     }
 
     fun getSpecs(): ControllerSpecs = specs
 
+    fun pulseRumbleGlow(strength: Float) {
+        rumbleGlow = strength.coerceIn(0f, 1f)
+        invalidate()
+        postDelayed({
+            rumbleGlow = 0f
+            invalidate()
+        }, 140L)
+    }
+
     fun setConnectionState(active: Boolean, label: String) {
         connected = active
-        if (!active) {
-            networkRtt = label
-        }
+        if (!active) networkRtt = label
         invalidate()
     }
 
@@ -182,7 +227,7 @@ class NativeGamepadView(
     }
 
     private fun controlAlpha(): Int =
-        (specs.opacity.coerceIn(0.4f, 1.0f) * 255f).toInt()
+        (specs.opacity.coerceIn(0.35f, 1.0f) * 255f).toInt()
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -196,109 +241,167 @@ class NativeGamepadView(
         placeableHits.clear()
         dpadArea = null
 
-        canvas.drawColor(bg)
-        drawBackgroundGlow(canvas)
-        drawTopBar(canvas)
+        val theme = specs.theme
+        drawThemedBackdrop(canvas, theme)
+        drawTopHud(canvas, theme)
 
+        val hudOffset = if (specs.compactHud && !editMode) 36f else 44f
         val leftBound = insetLeftDp + 8f
         val rightBound = widthDp - insetRightDp - 8f
-        val topBound = insetTopDp + 44f
-        val bottomBound = heightDp - insetBottomDp - (if (editMode) 54f else 6f)
+        val topBound = insetTopDp + hudOffset
+        val bottomBound = heightDp - insetBottomDp - (if (editMode) 56f else 6f)
         playRect = RectF(leftBound, topBound, max(leftBound + 100f, rightBound), max(topBound + 100f, bottomBound))
 
         if (editMode) {
-            drawEditorGrid(canvas)
-        } else {
-            drawSubtleZones(canvas)
+            drawEditorGrid(canvas, theme)
+        } else if (specs.showChassis) {
+            drawErgonomicChassis(canvas, theme)
         }
 
-        drawAllPlacedControls(canvas)
+        drawAllPlacedControls(canvas, theme)
 
         if (editMode) {
-            drawEditorBar(canvas)
+            drawSnapGuides(canvas, theme)
+            drawEditorBar(canvas, theme)
         }
 
         canvas.restoreToCount(save)
     }
 
-    private fun drawBackgroundGlow(canvas: Canvas) {
+    private fun drawThemedBackdrop(canvas: Canvas, theme: ControllerTheme) {
+        paint.style = Paint.Style.FILL
         paint.shader = LinearGradient(
             0f, 0f, widthDp, heightDp,
-            intArrayOf(Color.rgb(24, 39, 65), bg, Color.rgb(10, 19, 34)),
+            intArrayOf(theme.bgTop, theme.bgBottom, theme.bgTop),
             null, Shader.TileMode.CLAMP
         )
-        paint.style = Paint.Style.FILL
-        paint.alpha = 255
         canvas.drawRect(0f, 0f, widthDp, heightDp, paint)
         paint.shader = null
     }
 
-    private fun drawTopBar(canvas: Canvas) {
-        val topY = insetTopDp + 6f
-        val chipH = 29f
+    private fun drawTopHud(canvas: Canvas, theme: ControllerTheme) {
+        val topY = insetTopDp + 5f
+        val chipH = if (specs.compactHud && !editMode) 24f else 29f
         val leftX = insetLeftDp + 12f
         val rightEdge = widthDp - insetRightDp - 12f
 
+        // Cute illustrated duck badge
         paint.alpha = 255
-        paint.color = yellow
         paint.style = Paint.Style.FILL
-        canvas.drawCircle(leftX + 11f, topY + 14.5f, 10f, paint)
-        paint.color = Color.rgb(255, 145, 61)
+        paint.color = theme.accent
+        canvas.drawCircle(leftX + 11f, topY + chipH * 0.5f, chipH * 0.34f, paint)
+        paint.color = Color.rgb(255, 134, 58)
+        val cy = topY + chipH * 0.5f
         val beak = Path().apply {
-            moveTo(leftX + 18f, topY + 13.5f)
-            lineTo(leftX + 26f, topY + 16f)
-            lineTo(leftX + 18f, topY + 19f)
+            moveTo(leftX + 17f, cy - 2f)
+            lineTo(leftX + 25f, cy + 1f)
+            lineTo(leftX + 17f, cy + 4f)
             close()
         }
         canvas.drawPath(beak, paint)
 
-        val compact = widthDp < 640f
+        val compact = widthDp < 650f || specs.compactHud
         if (!compact) {
-            drawText(canvas, "DUCKYPAD", leftX + 33f, topY + 19f, 13.5f, ink, true, Paint.Align.LEFT)
+            drawText(canvas, "DUCKYPAD", leftX + 32f, cy + 4.5f, 13f, theme.ink, true, Paint.Align.LEFT)
         }
 
-        val exitW = if (compact) 46f else 54f
-        val netW = if (compact) 64f else 78f
-        val modeW = if (compact) 52f else 62f
-        val specsW = if (compact) 48f else 56f
+        val exitW = if (compact) 44f else 54f
+        val netW = if (compact) 62f else 78f
+        val modeW = if (compact) 52f else 64f
+        val specsW = if (compact) 48f else 58f
         val placeW = if (compact) 48f else 56f
-        val profW = if (compact) 35f else 42f
+        val profW = if (compact) 34f else 42f
         val gap = if (compact) 4f else 6f
 
         exitRect = RectF(rightEdge - exitW, topY, rightEdge, topY + chipH)
-        drawChip(canvas, exitRect, if (previewOnly) "BACK" else "EXIT", false, Color.rgb(47, 60, 82))
+        drawChip(canvas, exitRect, if (previewOnly) "BACK" else "EXIT", false, Color.rgb(48, 56, 76), theme)
 
         val netRect = RectF(exitRect.left - netW - gap, topY, exitRect.left - gap, topY + chipH)
-        drawChip(canvas, netRect, networkRtt, false, if (connected) Color.rgb(21, 39, 54) else Color.rgb(74, 42, 42))
+        drawChip(canvas, netRect, networkRtt, false, if (connected) theme.chassisFill else Color.rgb(78, 36, 42), theme)
 
         val modeRect = RectF(netRect.left - modeW - gap, topY, netRect.left - gap, topY + chipH)
-        drawChip(
-            canvas,
-            modeRect,
-            statusBadge,
-            false,
-            if (statusBadge == "USB") Color.rgb(38, 73, 84) else Color.rgb(31, 51, 74)
-        )
+        drawChip(canvas, modeRect, statusBadge, false, theme.controlBottom, theme)
 
         specsRect = RectF(modeRect.left - specsW - gap, topY, modeRect.left - gap, topY + chipH)
-        drawChip(canvas, specsRect, "SPECS", false, Color.rgb(34, 50, 76))
+        drawChip(canvas, specsRect, "SPECS", false, theme.controlTop, theme)
 
         placeRect = RectF(specsRect.left - placeW - gap, topY, specsRect.left - gap, topY + chipH)
-        drawChip(canvas, placeRect, if (editMode) "DONE" else "PLACE", editMode, Color.rgb(34, 50, 76))
+        drawChip(canvas, placeRect, if (editMode) "DONE" else "PLACE", editMode, theme.controlTop, theme)
 
         profileNinRect = RectF(placeRect.left - profW - gap, topY, placeRect.left - gap, topY + chipH)
         profilePsRect = RectF(profileNinRect.left - profW - 4f, topY, profileNinRect.left - 4f, topY + chipH)
         profilePcRect = RectF(profilePsRect.left - profW - 4f, topY, profilePsRect.left - 4f, topY + chipH)
 
-        drawChip(canvas, profilePcRect, "PC", profile == "pc", Color.rgb(37, 53, 77))
-        drawChip(canvas, profilePsRect, "PS1", profile == "duckstation", Color.rgb(37, 53, 77))
-        drawChip(canvas, profileNinRect, "NIN", profile == "nintendo", Color.rgb(37, 53, 77))
+        drawChip(canvas, profilePcRect, "PC", profile == "pc", theme.controlBottom, theme)
+        drawChip(canvas, profilePsRect, "PS1", profile == "duckstation", theme.controlBottom, theme)
+        drawChip(canvas, profileNinRect, "NIN", profile == "nintendo", theme.controlBottom, theme)
     }
 
-    private fun drawEditorGrid(canvas: Canvas) {
+    private fun drawErgonomicChassis(canvas: Canvas, theme: ControllerTheme) {
+        val l = playRect.left + 4f
+        val r = playRect.right - 4f
+        val t = playRect.top + 28f
+        val b = playRect.bottom - 2f
+        val w = r - l
+        val h = b - t
+
+        val chassisPath = Path().apply {
+            moveTo(l + w * 0.14f, t)
+            lineTo(r - w * 0.14f, t)
+            cubicTo(r, t + h * 0.04f, r + w * 0.01f, t + h * 0.85f, r - w * 0.10f, b)
+            cubicTo(r - w * 0.22f, b + 6f, r - w * 0.30f, t + h * 0.82f, r - w * 0.36f, t + h * 0.82f)
+            lineTo(l + w * 0.36f, t + h * 0.82f)
+            cubicTo(l + w * 0.30f, t + h * 0.82f, l + w * 0.22f, b + 6f, l + w * 0.10f, b)
+            cubicTo(l - w * 0.01f, t + h * 0.85f, l, t + h * 0.04f, l + w * 0.14f, t)
+            close()
+        }
+
+        paint.style = Paint.Style.FILL
+        paint.shader = LinearGradient(
+            l, t, l, b,
+            Color.argb(190, Color.red(theme.chassisFill), Color.green(theme.chassisFill), Color.blue(theme.chassisFill)),
+            Color.argb(145, Color.red(theme.bgBottom), Color.green(theme.bgBottom), Color.blue(theme.bgBottom)),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawPath(chassisPath, paint)
+        paint.shader = null
+
+        // Outer metallic / neon rim + rumble reaction glow
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = if (rumbleGlow > 0.05f) 3f else 1.5f
+        val rimCol = if (rumbleGlow > 0.05f) theme.accentGlow else theme.chassisRim
+        paint.color = Color.argb(if (rumbleGlow > 0.05f) 220 else 135, Color.red(rimCol), Color.green(rimCol), Color.blue(rimCol))
+        canvas.drawPath(chassisPath, paint)
+
+        // Subtle center touchpad / emblem accent
+        val emblemRect = RectF(playRect.centerX() - w * 0.12f, t + h * 0.14f, playRect.centerX() + w * 0.12f, t + h * 0.42f)
+        paint.style = Paint.Style.FILL
+        paint.color = Color.argb(70, 8, 14, 24)
+        canvas.drawRoundRect(emblemRect, 14f, 14f, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 1f
+        paint.color = Color.argb(80, Color.red(theme.accent), Color.green(theme.accent), Color.blue(theme.accent))
+        canvas.drawRoundRect(emblemRect, 14f, 14f, paint)
+
+        if (specs.labelDensity == LabelDensity.FULL) {
+            drawText(
+                canvas,
+                if (rumbleGlow > 0.05f) "RUMBLE" else "DUCKYPAD",
+                emblemRect.centerX(),
+                emblemRect.centerY() + 3f,
+                8.5f,
+                Color.argb(140, Color.red(theme.accent), Color.green(theme.accent), Color.blue(theme.accent)),
+                true,
+                Paint.Align.CENTER
+            )
+        }
+        paint.style = Paint.Style.FILL
+    }
+
+    private fun drawEditorGrid(canvas: Canvas, theme: ControllerTheme) {
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 0.8f
-        paint.color = Color.argb(32, 170, 185, 211)
+        paint.color = Color.argb(35, 170, 185, 211)
         for (i in 1 until 20) {
             val gx = playRect.left + playRect.width() * (i / 20f)
             canvas.drawLine(gx, playRect.top, gx, playRect.bottom, paint)
@@ -307,38 +410,31 @@ class NativeGamepadView(
             val gy = playRect.top + playRect.height() * (j / 10f)
             canvas.drawLine(playRect.left, gy, playRect.right, gy, paint)
         }
-        paint.color = Color.argb(65, 255, 214, 83)
+        paint.color = Color.argb(95, Color.red(theme.accent), Color.green(theme.accent), Color.blue(theme.accent))
         canvas.drawLine(playRect.centerX(), playRect.top, playRect.centerX(), playRect.bottom, paint)
         paint.style = Paint.Style.FILL
     }
 
-    private fun drawSubtleZones(canvas: Canvas) {
-        val gap = 10f
-        val half = (playRect.width() - gap) / 2f
-        val left = RectF(playRect.left, playRect.top + 48f, playRect.left + half, playRect.bottom - 4f)
-        val right = RectF(left.right + gap, left.top, playRect.right, left.bottom)
-        drawPanelFrame(canvas, left)
-        drawPanelFrame(canvas, right)
-    }
-
-    private fun drawPanelFrame(canvas: Canvas, rect: RectF) {
-        paint.shader = LinearGradient(
-            rect.left, rect.top, rect.right, rect.bottom,
-            intArrayOf(Color.argb(120, 20, 34, 57), Color.argb(120, 12, 23, 40)),
-            null, Shader.TileMode.CLAMP
-        )
-        paint.style = Paint.Style.FILL
-        canvas.drawRoundRect(rect, 17f, 17f, paint)
-        paint.shader = null
+    private fun drawSnapGuides(canvas: Canvas, theme: ControllerTheme) {
+        val sx = activeSnapGuideX
+        val sy = activeSnapGuideY
+        if (sx == null && sy == null) return
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 1f
-        paint.color = Color.argb(110, 48, 65, 92)
-        canvas.drawRoundRect(rect, 17f, 17f, paint)
+        paint.strokeWidth = 1.4f
+        paint.color = theme.secondaryAccent
+        if (sx != null) {
+            val px = playRect.left + sx * playRect.width()
+            canvas.drawLine(px, playRect.top, px, playRect.bottom, paint)
+        }
+        if (sy != null) {
+            val py = playRect.top + sy * playRect.height()
+            canvas.drawLine(playRect.left, py, playRect.right, py, paint)
+        }
         paint.style = Paint.Style.FILL
     }
 
-    private fun drawAllPlacedControls(canvas: Canvas) {
-        val unit = min(playRect.width() * 0.16f, playRect.height() * 0.25f).coerceIn(48f, 92f)
+    private fun drawAllPlacedControls(canvas: Canvas, theme: ControllerTheme) {
+        val unit = min(playRect.width() * 0.158f, playRect.height() * 0.25f).coerceIn(48f, 92f)
         val order = listOf(
             "l2", "l1", "r1", "r2",
             "leftStick", "dpad", "rightStick", "face",
@@ -354,82 +450,54 @@ class NativeGamepadView(
             val alpha = if (!cfg.visible && editMode) 75 else controlAlpha()
 
             val bounds: RectF = when (id) {
-                "l2" -> {
-                    val w = unit * 1.15f * s
-                    val h = 38f * s
-                    val r = RectF(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
-                    drawTriggerButton(canvas, "l2", "L2", "TRIGGER", r, alpha)
-                    r
-                }
-                "l1" -> {
-                    val w = unit * 1.15f * s
-                    val h = 38f * s
-                    val r = RectF(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
-                    drawButton(canvas, "l1", "L1", "BUMPER", r, alpha = alpha)
-                    r
-                }
-                "r1" -> {
-                    val w = unit * 1.15f * s
-                    val h = 38f * s
-                    val r = RectF(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
-                    drawButton(canvas, "r1", "R1", "BUMPER", r, alpha = alpha)
-                    r
-                }
-                "r2" -> {
-                    val w = unit * 1.15f * s
-                    val h = 38f * s
-                    val r = RectF(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
-                    drawTriggerButton(canvas, "r2", "R2", "TRIGGER", r, alpha)
-                    r
-                }
+                "l2" -> drawShoulderControl(canvas, "l2", "L2", "TRIGGER", cx, cy, unit * 1.15f * s, 38f * s, isTrigger = true, alpha = alpha, theme = theme)
+                "l1" -> drawShoulderControl(canvas, "l1", "L1", "BUMPER", cx, cy, unit * 1.15f * s, 38f * s, isTrigger = false, alpha = alpha, theme = theme)
+                "r1" -> drawShoulderControl(canvas, "r1", "R1", "BUMPER", cx, cy, unit * 1.15f * s, 38f * s, isTrigger = false, alpha = alpha, theme = theme)
+                "r2" -> drawShoulderControl(canvas, "r2", "R2", "TRIGGER", cx, cy, unit * 1.15f * s, 38f * s, isTrigger = true, alpha = alpha, theme = theme)
                 "leftStick" -> {
                     val r = unit * 0.78f * s
-                    drawStick(canvas, "left", cx, cy, r, "LEFT STICK", alpha)
+                    drawStick(canvas, "left", cx, cy, r, "LEFT STICK", alpha, theme)
                     RectF(cx - r, cy - r, cx + r, cy + r)
                 }
                 "rightStick" -> {
                     val r = unit * 0.72f * s
-                    drawStick(canvas, "right", cx, cy, r, "RIGHT STICK", alpha)
+                    drawStick(canvas, "right", cx, cy, r, "RIGHT STICK", alpha, theme)
                     RectF(cx - r, cy - r, cx + r, cy + r)
                 }
                 "dpad" -> {
                     val size = unit * 1.48f * s
-                    drawDpad(canvas, cx, cy, size, alpha)
+                    drawDpad(canvas, cx, cy, size, alpha, theme)
                     RectF(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f)
                 }
                 "face" -> {
-                    val btnR = unit * 0.30f * s
-                    val spread = btnR * 1.95f
-                    drawFaceCluster(canvas, cx, cy, btnR, spread, alpha)
+                    val btnR = unit * 0.295f * s
+                    val spread = btnR * 1.95f * specs.faceSpread
+                    drawFaceCluster(canvas, cx, cy, btnR, spread, alpha, theme)
                     val half = spread + btnR
                     RectF(cx - half, cy - half, cx + half, cy + half)
                 }
                 "l3" -> {
-                    val w = 64f * s
-                    val h = 26f * s
+                    val w = 64f * s; val h = 26f * s
                     val r = RectF(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
-                    drawButton(canvas, "l3", "L3", "CLICK", r, compact = true, alpha = alpha)
+                    drawButton(canvas, "l3", "L3", "CLICK", r, compact = true, alpha = alpha, theme = theme)
                     r
                 }
                 "r3" -> {
-                    val w = 64f * s
-                    val h = 26f * s
+                    val w = 64f * s; val h = 26f * s
                     val r = RectF(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
-                    drawButton(canvas, "r3", "R3", "CLICK", r, compact = true, alpha = alpha)
+                    drawButton(canvas, "r3", "R3", "CLICK", r, compact = true, alpha = alpha, theme = theme)
                     r
                 }
                 "select" -> {
-                    val w = 86f * s
-                    val h = 30f * s
+                    val w = 86f * s; val h = 30f * s
                     val r = RectF(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
-                    drawButton(canvas, "select", "SELECT", "", r, compact = true, alpha = alpha)
+                    drawButton(canvas, "select", "SELECT", "", r, compact = true, alpha = alpha, theme = theme)
                     r
                 }
                 "start" -> {
-                    val w = 86f * s
-                    val h = 30f * s
+                    val w = 86f * s; val h = 30f * s
                     val r = RectF(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
-                    drawButton(canvas, "start", "START", "", r, compact = true, alpha = alpha)
+                    drawButton(canvas, "start", "START", "", r, compact = true, alpha = alpha, theme = theme)
                     r
                 }
                 else -> RectF()
@@ -439,22 +507,74 @@ class NativeGamepadView(
                 val expanded = RectF(bounds.left - 6f, bounds.top - 6f, bounds.right + 6f, bounds.bottom + 6f)
                 placeableHits.add(PlaceableHit(id, expanded))
                 val isSelected = id == selectedPlaceId
-                dashPaint.color = if (isSelected) yellow else Color.argb(120, 180, 200, 230)
-                dashPaint.strokeWidth = if (isSelected) 2f else 1f
+                dashPaint.color = if (isSelected) theme.accent else Color.argb(125, 180, 200, 230)
+                dashPaint.strokeWidth = if (isSelected) 2.2f else 1f
                 canvas.drawRoundRect(expanded, 12f, 12f, dashPaint)
                 if (isSelected || !cfg.visible) {
                     val tag = (ControllerConfigStore.controlTitles[id] ?: id) + if (!cfg.visible) " (HIDDEN)" else ""
-                    drawText(canvas, tag, expanded.centerX(), expanded.top - 4f, 8.5f, if (isSelected) yellow else muted, true, Paint.Align.CENTER)
+                    drawText(canvas, tag, expanded.centerX(), expanded.top - 4f, 8.5f, if (isSelected) theme.accent else theme.muted, true, Paint.Align.CENTER)
                 }
             }
         }
     }
 
-    private fun drawDpad(canvas: Canvas, cx: Float, cy: Float, size: Float, alpha: Int) {
-        val cell = size / 3f
+    private fun drawShoulderControl(
+        canvas: Canvas,
+        control: String,
+        label: String,
+        subtitle: String,
+        cx: Float,
+        cy: Float,
+        w: Float,
+        h: Float,
+        isTrigger: Boolean,
+        alpha: Int,
+        theme: ControllerTheme
+    ): RectF {
+        val rect = RectF(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
+        val sub = if (isTrigger && specs.triggerMode == TriggerMode.TOGGLE && toggledTriggers.contains(control)) {
+            "HOLD ON"
+        } else if (isTrigger && specs.triggerMode == TriggerMode.ANALOG_SLIDE) {
+            "SLIDE"
+        } else subtitle
+
+        drawButton(canvas, control, label, sub, rect, compact = false, alpha = alpha, theme = theme)
+        if (isTrigger) {
+            val pressure = triggerValues[control] ?: if (activeButtons.contains(control)) 1f else 0f
+            if (pressure > 0.02f) {
+                val fillH = rect.height() * pressure.coerceIn(0f, 1f)
+                paint.shader = null
+                paint.style = Paint.Style.FILL
+                paint.color = Color.argb(105, Color.red(theme.accent), Color.green(theme.accent), Color.blue(theme.accent))
+                canvas.drawRoundRect(RectF(rect.left + 1.5f, rect.bottom - fillH, rect.right - 1.5f, rect.bottom - 1.5f), 11f, 11f, paint)
+            }
+        }
+        return rect
+    }
+
+    private fun drawDpad(canvas: Canvas, cx: Float, cy: Float, size: Float, alpha: Int, theme: ControllerTheme) {
         val rect = RectF(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f)
         dpadArea = DpadArea(rect, cx, cy, size / 2f)
 
+        if (specs.dpadStyle == DpadStyle.DISC) {
+            val discR = size * 0.50f
+            paint.style = Paint.Style.FILL
+            paint.shader = RadialGradient(
+                cx, cy - discR * 0.15f, discR,
+                Color.argb(alpha, Color.red(theme.controlTop), Color.green(theme.controlTop), Color.blue(theme.controlTop)),
+                Color.argb(alpha, Color.red(theme.controlBottom), Color.green(theme.controlBottom), Color.blue(theme.controlBottom)),
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(cx, cy, discR, paint)
+            paint.shader = null
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 1.4f
+            paint.color = Color.argb(alpha, Color.red(theme.chassisRim), Color.green(theme.chassisRim), Color.blue(theme.chassisRim))
+            canvas.drawCircle(cx, cy, discR, paint)
+            paint.style = Paint.Style.FILL
+        }
+
+        val cell = size / 3f
         val positions = listOf(
             Triple("dpadUp", "▲", 1 to 0),
             Triple("dpadLeft", "◀", 0 to 1),
@@ -470,100 +590,175 @@ class NativeGamepadView(
                 rect.left + (col + 1) * cell - 2f,
                 rect.top + (row + 1) * cell - 2f
             )
-            drawButton(canvas, name, label, "", btnRect, compact = true, alpha = alpha)
+            drawButton(canvas, name, label, "", btnRect, compact = true, alpha = alpha, theme = theme)
         }
         paint.shader = null
         paint.style = Paint.Style.FILL
-        paint.color = Color.argb(alpha, 29, 44, 68)
-        canvas.drawRoundRect(
-            RectF(cx - cell / 2f + 2f, cy - cell / 2f + 2f, cx + cell / 2f - 2f, cy + cell / 2f - 2f),
-            8f, 8f, paint
-        )
-        drawText(canvas, if (specs.dpadSlide) "8-WAY" else "DP", cx, cy + 3.5f, 8f, muted, true, Paint.Align.CENTER)
+        paint.color = Color.argb(alpha, Color.red(theme.chassisFill), Color.green(theme.chassisFill), Color.blue(theme.chassisFill))
+        canvas.drawCircle(cx, cy, cell * 0.34f, paint)
+        if (specs.labelDensity != LabelDensity.MINIMAL) {
+            drawText(canvas, if (specs.dpadSlide) "8W" else "DP", cx, cy + 3f, 7.5f, theme.muted, true, Paint.Align.CENTER)
+        }
     }
 
-    private fun drawFaceCluster(canvas: Canvas, cx: Float, cy: Float, radius: Float, spread: Float, alpha: Int) {
+    private fun drawFaceCluster(canvas: Canvas, cx: Float, cy: Float, radius: Float, spread: Float, alpha: Int, theme: ControllerTheme) {
         val labels = when (profile) {
             "duckstation" -> mapOf("a" to "×", "b" to "○", "x" to "□", "y" to "△")
             "nintendo" -> mapOf("a" to "B", "b" to "A", "x" to "Y", "y" to "X")
             else -> mapOf("a" to "A", "b" to "B", "x" to "X", "y" to "Y")
         }
-        drawFace(canvas, "y", labels["y"]!!, cx, cy - spread, radius, Color.rgb(218, 179, 67), alpha)
-        drawFace(canvas, "x", labels["x"]!!, cx - spread, cy, radius, Color.rgb(83, 139, 208), alpha)
-        drawFace(canvas, "b", labels["b"]!!, cx + spread, cy, radius, Color.rgb(192, 81, 96), alpha)
-        drawFace(canvas, "a", labels["a"]!!, cx, cy + spread, radius, Color.rgb(68, 166, 128), alpha)
+        val (yCol, xCol, bCol, aCol) = when (profile) {
+            "duckstation" -> listOf(
+                Color.rgb(74, 198, 166), // Triangle teal/green
+                Color.rgb(218, 128, 224), // Square pink/lavender
+                Color.rgb(232, 92, 108),  // Circle coral/red
+                Color.rgb(88, 152, 240)   // Cross blue
+            )
+            else -> listOf(
+                Color.rgb(228, 184, 62),  // Y
+                Color.rgb(78, 146, 224),  // X
+                Color.rgb(212, 84, 98),   // B
+                Color.rgb(66, 178, 126)   // A
+            )
+        }
+        drawFace(canvas, "y", labels["y"]!!, cx, cy - spread, radius, yCol, alpha, theme)
+        drawFace(canvas, "x", labels["x"]!!, cx - spread, cy, radius, xCol, alpha, theme)
+        drawFace(canvas, "b", labels["b"]!!, cx + spread, cy, radius, bCol, alpha, theme)
+        drawFace(canvas, "a", labels["a"]!!, cx, cy + spread, radius, aCol, alpha, theme)
     }
 
-    private fun drawStick(canvas: Canvas, name: String, cx: Float, cy: Float, radius: Float, label: String, alpha: Int) {
+    private fun drawStick(canvas: Canvas, name: String, cx: Float, cy: Float, radius: Float, label: String, alpha: Int, theme: ControllerTheme) {
         sticks[name] = StickTarget(name, cx, cy, radius)
+        val isLeft = name == "left"
+        val gate = if (isLeft) specs.leftGate else specs.rightGate
+        val value = stickValues[name] ?: PointValue()
+        val tilt = hypot(value.x.toDouble(), value.y.toDouble()).toFloat().coerceIn(0f, 1f)
+
+        // Recessed stick well (circle or octagon gate)
         paint.shader = null
         paint.style = Paint.Style.FILL
-        paint.color = Color.argb(alpha, 31, 48, 75)
-        canvas.drawCircle(cx, cy, radius, paint)
+        paint.color = Color.argb(alpha, Color.red(theme.chassisFill), Color.green(theme.chassisFill), Color.blue(theme.chassisFill))
+        if (gate == StickGate.OCTAGON) {
+            val oct = Path()
+            for (i in 0 until 8) {
+                val a = Math.toRadians(i * 45.0 + 22.5)
+                val px = cx + (cos(a) * radius * 1.04f).toFloat()
+                val py = cy + (sin(a) * radius * 1.04f).toFloat()
+                if (i == 0) oct.moveTo(px, py) else oct.lineTo(px, py)
+            }
+            oct.close()
+            canvas.drawPath(oct, paint)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 1.4f + tilt * 1.5f
+            paint.color = Color.argb(alpha, Color.red(theme.chassisRim), Color.green(theme.chassisRim), Color.blue(theme.chassisRim))
+            canvas.drawPath(oct, paint)
+        } else {
+            canvas.drawCircle(cx, cy, radius, paint)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 1.4f + tilt * 1.5f
+            paint.color = if (tilt > 0.1f) {
+                Color.argb(min(alpha, (120 + tilt * 135).toInt()), Color.red(theme.accent), Color.green(theme.accent), Color.blue(theme.accent))
+            } else {
+                Color.argb(alpha, Color.red(theme.chassisRim), Color.green(theme.chassisRim), Color.blue(theme.chassisRim))
+            }
+            canvas.drawCircle(cx, cy, radius, paint)
+        }
 
+        // Crosshair ticks
+        paint.strokeWidth = 1f
+        paint.color = Color.argb(min(alpha, 130), Color.red(theme.muted), Color.green(theme.muted), Color.blue(theme.muted))
+        canvas.drawLine(cx - radius * .70f, cy, cx + radius * .70f, cy, paint)
+        canvas.drawLine(cx, cy - radius * .70f, cx, cy + radius * .70f, paint)
+
+        // Thumbstick cap with glow halo
+        val knobCx = cx + value.x * radius * .60f
+        val knobCy = cy - value.y * radius * .60f
+        val knobR = radius * .44f
+        paint.style = Paint.Style.FILL
+        if (tilt > 0.08f) {
+            paint.color = Color.argb((tilt * 95f).toInt(), Color.red(theme.accent), Color.green(theme.accent), Color.blue(theme.accent))
+            canvas.drawCircle(knobCx, knobCy, knobR * 1.32f, paint)
+        }
+
+        paint.shader = RadialGradient(
+            knobCx - knobR * 0.25f, knobCy - knobR * 0.25f, knobR * 1.2f,
+            intArrayOf(Color.argb(alpha, 255, 244, 188), Color.argb(alpha, Color.red(theme.accent), Color.green(theme.accent), Color.blue(theme.accent))),
+            null, Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(knobCx, knobCy, knobR, paint)
+        paint.shader = null
+
+        // Concave thumb dimple ring
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 1.2f
-        paint.color = Color.argb(alpha, 74, 94, 127)
-        canvas.drawCircle(cx, cy, radius, paint)
-
-        paint.color = Color.argb(min(alpha, 160), 72, 91, 121)
-        canvas.drawLine(cx - radius * .72f, cy, cx + radius * .72f, cy, paint)
-        canvas.drawLine(cx, cy - radius * .72f, cx, cy + radius * .72f, paint)
-
-        val value = stickValues[name] ?: PointValue()
-        val knobCx = cx + value.x * radius * .62f
-        val knobCy = cy - value.y * radius * .62f
+        paint.color = Color.argb(min(alpha, 160), 255, 255, 255)
+        canvas.drawCircle(knobCx, knobCy, knobR * 0.70f, paint)
         paint.style = Paint.Style.FILL
-        paint.shader = LinearGradient(
-            knobCx - radius, knobCy - radius, knobCx + radius, knobCy + radius,
-            Color.argb(alpha, 255, 235, 153), Color.argb(alpha, 255, 214, 83), Shader.TileMode.CLAMP
-        )
-        canvas.drawCircle(knobCx, knobCy, radius * .42f, paint)
-        paint.shader = null
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 1f
-        paint.color = Color.argb(alpha, 255, 240, 184)
-        canvas.drawCircle(knobCx, knobCy, radius * .42f, paint)
-        paint.style = Paint.Style.FILL
-        drawText(canvas, label, cx, cy + radius + 12f, 8f, muted, true, Paint.Align.CENTER)
+
+        if (specs.labelDensity == LabelDensity.FULL) {
+            drawText(canvas, label, cx, cy + radius + 12f, 7.8f, theme.muted, true, Paint.Align.CENTER)
+        }
     }
 
-    private fun drawFace(canvas: Canvas, control: String, label: String, cx: Float, cy: Float, radius: Float, color: Int, alpha: Int) {
+    private fun drawFace(
+        canvas: Canvas,
+        control: String,
+        label: String,
+        cx: Float,
+        cy: Float,
+        radius: Float,
+        color: Int,
+        alpha: Int,
+        theme: ControllerTheme
+    ) {
         val pressed = activeButtons.contains(control)
+        val isTurbo = specs.turboEnabled && specs.turboControls.contains(control)
+
         paint.shader = null
         paint.style = Paint.Style.FILL
-        paint.color = Color.argb(min(alpha, 180), 6, 13, 24)
+        if (pressed) {
+            paint.color = Color.argb(min(alpha, 125), Color.red(color), Color.green(color), Color.blue(color))
+            canvas.drawCircle(cx, cy, radius * 1.26f, paint)
+        }
+
+        // Shadow base
+        paint.color = Color.argb(min(alpha, 190), 5, 10, 20)
         canvas.drawCircle(cx, cy + 2.5f, radius + 1f, paint)
 
-        val topCol = if (pressed) Color.argb(alpha, 255, 255, 255) else Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
-        val botCol = Color.argb(alpha, Color.red(darken(color)), Color.green(darken(color)), Color.blue(darken(color)))
-        paint.shader = LinearGradient(cx - radius, cy - radius, cx + radius, cy + radius, topCol, botCol, Shader.TileMode.CLAMP)
+        val fillAlpha = if (specs.buttonStyle == ButtonStyle.GLASS) min(alpha, 135) else alpha
+        val topCol = if (pressed) Color.argb(fillAlpha, 255, 255, 255)
+        else Color.argb(fillAlpha, Color.red(color), Color.green(color), Color.blue(color))
+        val botCol = Color.argb(fillAlpha, Color.red(darken(color)), Color.green(darken(color)), Color.blue(darken(color)))
+
+        if (specs.buttonStyle == ButtonStyle.MODERN) {
+            paint.color = if (pressed) topCol else Color.argb(fillAlpha, Color.red(color), Color.green(color), Color.blue(color))
+        } else {
+            paint.shader = LinearGradient(cx - radius, cy - radius, cx + radius, cy + radius, topCol, botCol, Shader.TileMode.CLAMP)
+        }
         canvas.drawCircle(cx, cy, radius, paint)
         paint.shader = null
 
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = if (pressed) 2f else 1f
-        paint.color = if (pressed) yellow else Color.argb(min(alpha, 100), 255, 255, 255)
-        canvas.drawCircle(cx, cy, radius, paint)
-        paint.style = Paint.Style.FILL
-        drawText(
-            canvas, label, cx, cy + radius * .35f, radius * 1.02f,
-            if (control == "y" && !pressed) Color.rgb(35, 42, 57) else Color.WHITE,
-            true, Paint.Align.CENTER
-        )
-        buttons.add(ButtonTarget(control, RectF(cx - radius * 1.2f, cy - radius * 1.2f, cx + radius * 1.2f, cy + radius * 1.2f), label))
-    }
-
-    private fun drawTriggerButton(canvas: Canvas, control: String, label: String, subtitle: String, rect: RectF, alpha: Int) {
-        val pressure = triggerValues[control] ?: if (activeButtons.contains(control)) 1f else 0f
-        drawButton(canvas, control, label, subtitle, rect, alpha = alpha)
-        if (pressure > 0.02f) {
-            val fillH = rect.height() * pressure.coerceIn(0f, 1f)
-            paint.shader = null
-            paint.style = Paint.Style.FILL
-            paint.color = Color.argb(95, 255, 214, 83)
-            canvas.drawRoundRect(RectF(rect.left + 1f, rect.bottom - fillH, rect.right - 1f, rect.bottom - 1f), 10f, 10f, paint)
+        // Glossy dome highlight crescent
+        if (specs.buttonStyle == ButtonStyle.DOME && !pressed) {
+            paint.color = Color.argb(min(alpha, 75), 255, 255, 255)
+            canvas.drawOval(RectF(cx - radius * 0.62f, cy - radius * 0.78f, cx + radius * 0.62f, cy - radius * 0.25f), paint)
         }
+
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = if (pressed) 2.2f else 1.2f
+        paint.color = if (pressed) theme.accent else Color.argb(min(alpha, 140), 255, 255, 255)
+        canvas.drawCircle(cx, cy, radius, paint)
+
+        if (isTurbo && specs.labelDensity != LabelDensity.MINIMAL) {
+            paint.color = theme.accent
+            paint.strokeWidth = 1.4f
+            canvas.drawCircle(cx, cy, radius + 3.5f, paint)
+        }
+        paint.style = Paint.Style.FILL
+
+        val inkColor = if ((control == "y" && profile != "duckstation") && !pressed) Color.rgb(30, 36, 52) else Color.WHITE
+        drawText(canvas, label, cx, cy + radius * .35f, radius * 1.02f, inkColor, true, Paint.Align.CENTER)
+        buttons.add(ButtonTarget(control, RectF(cx - radius * 1.2f, cy - radius * 1.2f, cx + radius * 1.2f, cy + radius * 1.2f), label))
     }
 
     private fun drawButton(
@@ -573,11 +768,23 @@ class NativeGamepadView(
         subtitle: String,
         rect: RectF,
         compact: Boolean = false,
-        alpha: Int = 245
+        alpha: Int = 245,
+        theme: ControllerTheme
     ) {
         val pressed = activeButtons.contains(control)
-        val topCol = if (pressed) Color.argb(alpha, 84, 114, 160) else Color.argb(alpha, 48, 70, 105)
-        val botCol = if (pressed) Color.argb(alpha, 48, 70, 105) else Color.argb(alpha, 25, 42, 68)
+        val fillAlpha = if (specs.buttonStyle == ButtonStyle.GLASS) min(alpha, 150) else alpha
+
+        val topCol = if (pressed) {
+            Color.argb(fillAlpha, Color.red(theme.accent), Color.green(theme.accent), Color.blue(theme.accent))
+        } else {
+            Color.argb(fillAlpha, Color.red(theme.controlTop), Color.green(theme.controlTop), Color.blue(theme.controlTop))
+        }
+        val botCol = if (pressed) {
+            Color.argb(fillAlpha, Color.red(theme.accentGlow), Color.green(theme.accentGlow), Color.blue(theme.accentGlow))
+        } else {
+            Color.argb(fillAlpha, Color.red(theme.controlBottom), Color.green(theme.controlBottom), Color.blue(theme.controlBottom))
+        }
+
         paint.shader = LinearGradient(rect.left, rect.top, rect.left, rect.bottom, topCol, botCol, Shader.TileMode.CLAMP)
         paint.style = Paint.Style.FILL
         val rad = if (compact) 9f else 12f
@@ -585,83 +792,89 @@ class NativeGamepadView(
         paint.shader = null
 
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = if (pressed) 1.8f else 1f
-        paint.color = if (pressed) yellow else Color.argb(alpha, Color.red(border), Color.green(border), Color.blue(border))
+        paint.strokeWidth = if (pressed) 2f else 1.1f
+        paint.color = if (pressed) theme.accent else Color.argb(alpha, Color.red(theme.chassisRim), Color.green(theme.chassisRim), Color.blue(theme.chassisRim))
         canvas.drawRoundRect(rect, rad, rad, paint)
         paint.style = Paint.Style.FILL
 
-        val middleY = if (subtitle.isBlank()) rect.centerY() + 3.5f else rect.centerY() - 2.5f
-        drawText(canvas, label, rect.centerX(), middleY, if (compact) 10f else 12.5f, ink, true, Paint.Align.CENTER)
-        if (subtitle.isNotBlank()) {
-            drawText(canvas, subtitle, rect.centerX(), rect.centerY() + 10.5f, 6.2f, muted, true, Paint.Align.CENTER)
+        val showSub = subtitle.isNotBlank() && specs.labelDensity == LabelDensity.FULL
+        val middleY = if (!showSub) rect.centerY() + 3.5f else rect.centerY() - 2.5f
+        val textCol = if (pressed) Color.rgb(20, 26, 40) else theme.ink
+        drawText(canvas, label, rect.centerX(), middleY, if (compact) 10f else 12.5f, textCol, true, Paint.Align.CENTER)
+        if (showSub) {
+            drawText(canvas, subtitle, rect.centerX(), rect.centerY() + 10.5f, 6.2f, if (pressed) Color.rgb(34, 42, 60) else theme.muted, true, Paint.Align.CENTER)
         }
         buttons.add(ButtonTarget(control, rect, label))
     }
 
-    private fun drawEditorBar(canvas: Canvas) {
+    private fun drawEditorBar(canvas: Canvas, theme: ControllerTheme) {
         val barTop = heightDp - insetBottomDp - 46f
         val barBot = heightDp - insetBottomDp - 8f
-        val left = insetLeftDp + 12f
-        val right = widthDp - insetRightDp - 12f
+        val left = insetLeftDp + 10f
+        val right = widthDp - insetRightDp - 10f
 
         paint.shader = null
         paint.style = Paint.Style.FILL
-        paint.color = Color.argb(235, 14, 24, 42)
+        paint.color = Color.argb(240, 12, 21, 38)
         canvas.drawRoundRect(RectF(left - 4f, barTop - 4f, right + 4f, barBot + 4f), 12f, 12f, paint)
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 1f
-        paint.color = Color.argb(140, 255, 214, 83)
+        paint.strokeWidth = 1.2f
+        paint.color = theme.accent
         canvas.drawRoundRect(RectF(left - 4f, barTop - 4f, right + 4f, barBot + 4f), 12f, 12f, paint)
         paint.style = Paint.Style.FILL
 
         val cfg = placements[selectedPlaceId]
         val presetName = ControllerConfigStore.presetTitles[activePreset] ?: activePreset
-        var x = left + 4f
+        var x = left + 2f
 
-        edPresetRect = RectF(x, barTop, x + 124f, barBot)
-        drawChip(canvas, edPresetRect, "PRESET: $presetName", false, Color.rgb(34, 51, 78))
-        x = edPresetRect.right + 6f
+        edPresetRect = RectF(x, barTop, x + 114f, barBot)
+        drawChip(canvas, edPresetRect, "PRESET: $presetName", false, theme.controlBottom, theme)
+        x = edPresetRect.right + 5f
 
-        edGridRect = RectF(x, barTop, x + 76f, barBot)
-        drawChip(canvas, edGridRect, if (gridSnap) "GRID: ON" else "GRID: OFF", gridSnap, Color.rgb(34, 51, 78))
-        x = edGridRect.right + 10f
+        edGridRect = RectF(x, barTop, x + 68f, barBot)
+        drawChip(canvas, edGridRect, if (gridSnap) "GRID ON" else "GRID OFF", gridSnap, theme.controlBottom, theme)
+        x = edGridRect.right + 6f
 
-        edMinusRect = RectF(x, barTop, x + 36f, barBot)
-        drawChip(canvas, edMinusRect, "−", false, Color.rgb(42, 60, 90))
-        x = edMinusRect.right + 4f
+        edMinusRect = RectF(x, barTop, x + 32f, barBot)
+        drawChip(canvas, edMinusRect, "−", false, theme.controlTop, theme)
+        x = edMinusRect.right + 2f
 
-        val scaleTxt = if (cfg != null) "SIZE ${String.format(java.util.Locale.US, "%.2fx", cfg.scale)}" else "SIZE 1.0x"
-        drawText(canvas, scaleTxt, x + 34f, barTop + 22f, 9f, ink, true, Paint.Align.CENTER)
-        x += 68f
+        val scaleTxt = if (cfg != null) String.format(Locale.US, "%.2fx", cfg.scale) else "1.0x"
+        drawText(canvas, scaleTxt, x + 24f, barTop + 22f, 9f, theme.ink, true, Paint.Align.CENTER)
+        x += 48f
 
-        edPlusRect = RectF(x, barTop, x + 36f, barBot)
-        drawChip(canvas, edPlusRect, "+", false, Color.rgb(42, 60, 90))
-        x = edPlusRect.right + 8f
+        edPlusRect = RectF(x, barTop, x + 32f, barBot)
+        drawChip(canvas, edPlusRect, "+", false, theme.controlTop, theme)
+        x = edPlusRect.right + 6f
+
+        edMirrorRect = RectF(x, barTop, x + 58f, barBot)
+        drawChip(canvas, edMirrorRect, "MIRROR", false, theme.controlBottom, theme)
+        x = edMirrorRect.right + 5f
 
         val visLabel = if (cfg?.visible == false) "HIDDEN" else "SHOWN"
-        edVisRect = RectF(x, barTop, x + 68f, barBot)
-        drawChip(canvas, edVisRect, visLabel, cfg?.visible != false, Color.rgb(34, 51, 78))
+        edVisRect = RectF(x, barTop, x + 58f, barBot)
+        drawChip(canvas, edVisRect, visLabel, cfg?.visible != false, theme.controlBottom, theme)
 
-        edDoneRect = RectF(right - 68f, barTop, right - 2f, barBot)
-        drawChip(canvas, edDoneRect, "DONE", true, yellow)
+        edDoneRect = RectF(right - 60f, barTop, right - 2f, barBot)
+        drawChip(canvas, edDoneRect, "DONE", true, theme.accent, theme)
 
-        edResetRect = RectF(edDoneRect.left - 68f, barTop, edDoneRect.left - 6f, barBot)
-        drawChip(canvas, edResetRect, "RESET", false, Color.rgb(74, 42, 46))
+        edResetRect = RectF(edDoneRect.left - 60f, barTop, edDoneRect.left - 5f, barBot)
+        drawChip(canvas, edResetRect, "RESET", false, Color.rgb(78, 36, 44), theme)
     }
 
-    private fun drawChip(canvas: Canvas, rect: RectF, label: String, selected: Boolean, fill: Int) {
+    private fun drawChip(canvas: Canvas, rect: RectF, label: String, selected: Boolean, fill: Int, theme: ControllerTheme) {
         paint.shader = null
         paint.style = Paint.Style.FILL
-        paint.color = if (selected) yellow else fill
+        paint.color = if (selected) theme.accent else fill
         canvas.drawRoundRect(rect, 8f, 8f, paint)
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 1f
-        paint.color = if (selected) yellow else border
+        paint.color = if (selected) theme.accent else theme.chassisRim
         canvas.drawRoundRect(rect, 8f, 8f, paint)
         paint.style = Paint.Style.FILL
         drawText(
-            canvas, label, rect.centerX(), rect.centerY() + 3f, 8f,
-            if (selected) Color.rgb(28, 36, 51) else ink, true, Paint.Align.CENTER
+            canvas, label, rect.centerX(), rect.centerY() + 3f, 7.8f,
+            if (selected) Color.rgb(24, 30, 44) else theme.ink, true, Paint.Align.CENTER
         )
     }
 
@@ -692,10 +905,33 @@ class NativeGamepadView(
                             val dy = (event.getY(index) / density - ds.startY) / playRect.height()
                             var nx = (ds.origX + dx).coerceIn(0.05f, 0.95f)
                             var ny = (ds.origY + dy).coerceIn(0.06f, 0.94f)
-                            if (gridSnap) {
+                            activeSnapGuideX = null
+                            activeSnapGuideY = null
+
+                            // Smart center & symmetric counterpart alignment snapping
+                            if (abs(nx - 0.5f) < 0.015f) {
+                                nx = 0.5f
+                                activeSnapGuideX = 0.5f
+                            }
+                            val counterpart = ControllerConfigStore.symmetricPair[ds.id]?.let { placements[it] }
+                            if (counterpart != null) {
+                                if (abs(ny - counterpart.y) < 0.016f) {
+                                    ny = counterpart.y
+                                    activeSnapGuideY = counterpart.y
+                                }
+                                val mirrorX = 1f - counterpart.x
+                                if (abs(nx - mirrorX) < 0.016f) {
+                                    nx = mirrorX
+                                    activeSnapGuideX = mirrorX
+                                }
+                            } else if (gridSnap) {
                                 nx = round(nx * 40f) / 40f
                                 ny = round(ny * 40f) / 40f
                             }
+
+                            if (gridSnap && activeSnapGuideX == null) nx = round(nx * 40f) / 40f
+                            if (gridSnap && activeSnapGuideY == null) ny = round(ny * 40f) / 40f
+
                             placements[ds.id]?.apply {
                                 x = nx
                                 y = ny
@@ -721,7 +957,10 @@ class NativeGamepadView(
                 val id = event.getPointerId(event.actionIndex)
                 if (editMode && dragState?.pointerId == id) {
                     dragState = null
+                    activeSnapGuideX = null
+                    activeSnapGuideY = null
                     ControllerConfigStore.savePlacements(context, activePreset, placements)
+                    invalidate()
                 } else {
                     releasePointer(id)
                 }
@@ -730,6 +969,8 @@ class NativeGamepadView(
             }
             MotionEvent.ACTION_CANCEL -> {
                 dragState = null
+                activeSnapGuideX = null
+                activeSnapGuideY = null
                 releaseAll()
                 return true
             }
@@ -741,34 +982,12 @@ class NativeGamepadView(
         val x = xPx / density
         val y = yPx / density
 
-        if (profilePcRect.contains(x, y)) {
-            setProfile("pc")
-            sendProfile("pc")
-            return
-        }
-        if (profilePsRect.contains(x, y)) {
-            setProfile("duckstation")
-            sendProfile("duckstation")
-            return
-        }
-        if (profileNinRect.contains(x, y)) {
-            setProfile("nintendo")
-            sendProfile("nintendo")
-            return
-        }
-        if (placeRect.contains(x, y)) {
-            toggleEditMode()
-            return
-        }
-        if (specsRect.contains(x, y)) {
-            releaseAll()
-            onOpenSpecs()
-            return
-        }
-        if (exitRect.contains(x, y)) {
-            disconnect()
-            return
-        }
+        if (profilePcRect.contains(x, y)) { setProfile("pc"); sendProfile("pc"); return }
+        if (profilePsRect.contains(x, y)) { setProfile("duckstation"); sendProfile("duckstation"); return }
+        if (profileNinRect.contains(x, y)) { setProfile("nintendo"); sendProfile("nintendo"); return }
+        if (placeRect.contains(x, y)) { toggleEditMode(); return }
+        if (specsRect.contains(x, y)) { releaseAll(); onOpenSpecs(); return }
+        if (exitRect.contains(x, y)) { disconnect(); return }
 
         if (editMode) {
             handleEditorDown(pointerId, x, y)
@@ -797,13 +1016,26 @@ class NativeGamepadView(
         }
 
         val button = buttons.lastOrNull { it.rect.contains(x, y) } ?: return
-        if ((button.name == "l2" || button.name == "r2") && specs.triggerMode == TriggerMode.ANALOG_SLIDE) {
-            pointerTargets[pointerId] = button.name + "Trigger"
-            updateAnalogTrigger(button.name, yPx)
-            return
+        if (button.name == "l2" || button.name == "r2") {
+            when (specs.triggerMode) {
+                TriggerMode.ANALOG_SLIDE -> {
+                    pointerTargets[pointerId] = button.name + "Trigger"
+                    updateAnalogTrigger(button.name, yPx)
+                    return
+                }
+                TriggerMode.TOGGLE -> {
+                    pointerTargets[pointerId] = button.name + "Toggle"
+                    val nowLatched = !toggledTriggers.contains(button.name)
+                    if (nowLatched) toggledTriggers.add(button.name) else toggledTriggers.remove(button.name)
+                    setButton(button.name, nowLatched)
+                    return
+                }
+                TriggerMode.DIGITAL -> Unit
+            }
         }
 
         pointerTargets[pointerId] = button.name
+        physicalHeldButtons.add(button.name)
         setButton(button.name, true)
     }
 
@@ -813,6 +1045,8 @@ class NativeGamepadView(
             releaseAll()
         } else {
             dragState = null
+            activeSnapGuideX = null
+            activeSnapGuideY = null
             ControllerConfigStore.savePlacements(context, activePreset, placements)
         }
         invalidate()
@@ -820,10 +1054,7 @@ class NativeGamepadView(
 
     private fun handleEditorDown(pointerId: Int, x: Float, y: Float) {
         when {
-            edDoneRect.contains(x, y) -> {
-                toggleEditMode()
-                return
-            }
+            edDoneRect.contains(x, y) -> { toggleEditMode(); return }
             edResetRect.contains(x, y) -> {
                 placements = ControllerConfigStore.resetPlacements(context, activePreset)
                 invalidate()
@@ -845,7 +1076,7 @@ class NativeGamepadView(
             }
             edMinusRect.contains(x, y) -> {
                 placements[selectedPlaceId]?.let {
-                    it.scale = (it.scale - 0.05f).coerceIn(0.6f, 1.6f)
+                    it.scale = (it.scale - 0.05f).coerceIn(0.6f, 1.65f)
                     ControllerConfigStore.savePlacements(context, activePreset, placements)
                     invalidate()
                 }
@@ -853,7 +1084,20 @@ class NativeGamepadView(
             }
             edPlusRect.contains(x, y) -> {
                 placements[selectedPlaceId]?.let {
-                    it.scale = (it.scale + 0.05f).coerceIn(0.6f, 1.6f)
+                    it.scale = (it.scale + 0.05f).coerceIn(0.6f, 1.65f)
+                    ControllerConfigStore.savePlacements(context, activePreset, placements)
+                    invalidate()
+                }
+                return
+            }
+            edMirrorRect.contains(x, y) -> {
+                val sel = placements[selectedPlaceId]
+                val pairId = ControllerConfigStore.symmetricPair[selectedPlaceId]
+                val counterpart = pairId?.let { placements[it] }
+                if (sel != null && counterpart != null) {
+                    counterpart.x = (1f - sel.x).coerceIn(0.05f, 0.95f)
+                    counterpart.y = sel.y
+                    counterpart.scale = sel.scale
                     ControllerConfigStore.savePlacements(context, activePreset, placements)
                     invalidate()
                 }
@@ -880,12 +1124,13 @@ class NativeGamepadView(
         val area = dpadArea ?: return
         val nx = (xPx / density - area.cx) / area.halfSize
         val ny = (yPx / density - area.cy) / area.halfSize
+        val bias = specs.dpadDiagonalBias.coerceIn(0.15f, 0.45f)
         val next = mutableSetOf<String>()
         if (hypot(nx.toDouble(), ny.toDouble()) >= 0.22) {
-            if (ny < -0.28f) next.add("dpadUp")
-            if (ny > 0.28f) next.add("dpadDown")
-            if (nx < -0.28f) next.add("dpadLeft")
-            if (nx > 0.28f) next.add("dpadRight")
+            if (ny < -bias) next.add("dpadUp")
+            if (ny > bias) next.add("dpadDown")
+            if (nx < -bias) next.add("dpadLeft")
+            if (nx > bias) next.add("dpadRight")
         }
         dpadSlidePointers[pointerId] = next
         syncDpadAggregate()
@@ -916,14 +1161,16 @@ class NativeGamepadView(
         invalidate()
     }
 
-    private fun shapeAxis(raw: Float, deadzone: Float, sens: Float, curve: StickCurve): Float {
+    private fun shapeAxis(raw: Float, deadzone: Float, outer: Float, sens: Float, curve: StickCurve): Float {
         val a = abs(raw)
         if (a <= deadzone) return 0f
-        var norm = (a - deadzone) / max(0.01f, 1f - deadzone)
+        val span = max(0.05f, outer - deadzone)
+        var norm = ((a - deadzone) / span).coerceIn(0f, 1f)
         norm = when (curve) {
             StickCurve.LINEAR -> norm
             StickCurve.SMOOTH -> norm * norm
             StickCurve.AGGRESSIVE -> sqrt(norm)
+            StickCurve.S_CURVE -> norm * norm * (3f - 2f * norm)
         }
         val scaled = min(1f, norm * sens)
         return if (raw < 0f) -scaled else scaled
@@ -935,8 +1182,11 @@ class NativeGamepadView(
         val origin = stickOrigins[stickName] ?: PointValue(area.cx, area.cy)
         val isLeft = stickName == "left"
         val dz = if (isLeft) specs.leftDeadzone else specs.rightDeadzone
+        val outer = if (isLeft) specs.leftOuterThreshold else specs.rightOuterThreshold
         val sens = if (isLeft) specs.leftSensitivity else specs.rightSensitivity
         val curve = if (isLeft) specs.leftCurve else specs.rightCurve
+        val gate = if (isLeft) specs.leftGate else specs.rightGate
+        val invX = if (isLeft) specs.leftInvertX else specs.rightInvertX
         val invY = if (isLeft) specs.leftInvertY else specs.rightInvertY
 
         var rx = (xPx / density - origin.x) / (area.radius * .78f)
@@ -950,15 +1200,25 @@ class NativeGamepadView(
         var outX = 0f
         var outY = 0f
         if (mag > dz) {
-            val shaped = shapeAxis(mag, dz, sens, curve)
-            outX = (rx / mag) * shaped
-            outY = (ry / mag) * shaped * (if (invY) -1f else 1f)
+            val shaped = shapeAxis(mag, dz, outer, sens, curve)
+            if (gate == StickGate.OCTAGON) {
+                // Snap lightly toward the nearest 45-degree octagon direction when near edge
+                val angle = atan2(ry.toDouble(), rx.toDouble())
+                val snappedAngle = round(angle / (PI / 4.0)) * (PI / 4.0)
+                val blend = angle + (snappedAngle - angle) * 0.35
+                outX = (cos(blend) * shaped).toFloat()
+                outY = (sin(blend) * shaped).toFloat()
+            } else {
+                outX = (rx / mag) * shaped
+                outY = (ry / mag) * shaped
+            }
+            if (invX) outX = -outX
+            if (invY) outY = -outY
         }
 
         val old = stickValues[stickName] ?: PointValue()
-        if (abs(old.x - outX) < .005f && abs(old.y - outY) < .005f) {
-            return
-        }
+        if (abs(old.x - outX) < .005f && abs(old.y - outY) < .005f) return
+
         stickValues[stickName] = PointValue(outX, outY)
         sendMessage(JSONObject().put("type", "stick").put("stick", stickName).put("x", outX.toDouble()).put("y", outY.toDouble()))
         invalidate()
@@ -967,19 +1227,19 @@ class NativeGamepadView(
     private fun setButton(name: String, down: Boolean) {
         val wasDown = activeButtons.contains(name)
         if (down == wasDown) return
-        if (down) {
-            activeButtons.add(name)
-            triggerHaptic()
-        } else {
-            activeButtons.remove(name)
-        }
+        if (down) triggerHaptic()
+        emitButtonState(name, down)
+        invalidate()
+    }
+
+    private fun emitButtonState(name: String, down: Boolean) {
+        if (down) activeButtons.add(name) else activeButtons.remove(name)
         if (name == "l2" || name == "r2") {
             triggerValues[name] = if (down) 1f else 0f
             sendMessage(JSONObject().put("type", "trigger").put("control", name).put("value", if (down) 1 else 0))
         } else {
             sendMessage(JSONObject().put("type", "button").put("control", name).put("down", down))
         }
-        invalidate()
     }
 
     private fun triggerHaptic() {
@@ -1007,8 +1267,12 @@ class NativeGamepadView(
                 sendMessage(JSONObject().put("type", "trigger").put("control", ctrl).put("value", 0))
                 invalidate()
             }
+            "l2Toggle", "r2Toggle" -> Unit
             else -> {
-                if (!pointerTargets.values.contains(target)) setButton(target, false)
+                if (!pointerTargets.values.contains(target)) {
+                    physicalHeldButtons.remove(target)
+                    setButton(target, false)
+                }
             }
         }
     }
@@ -1030,11 +1294,13 @@ class NativeGamepadView(
                     triggerValues[ctrl] = 0f
                     sendMessage(JSONObject().put("type", "trigger").put("control", ctrl).put("value", 0))
                 }
-                else -> if (target != "dpadSlide") setButton(target, false)
+                else -> if (target != "dpadSlide" && !target.endsWith("Toggle")) setButton(target, false)
             }
         }
         pointerTargets.clear()
         dpadSlidePointers.clear()
+        physicalHeldButtons.clear()
+        toggledTriggers.clear()
         for (dir in listOf("dpadUp", "dpadDown", "dpadLeft", "dpadRight")) {
             if (activeButtons.contains(dir)) setButton(dir, false)
         }
@@ -1050,8 +1316,8 @@ class NativeGamepadView(
     }
 
     private fun darken(color: Int): Int = Color.rgb(
-        (Color.red(color) * .68f).toInt(),
-        (Color.green(color) * .68f).toInt(),
-        (Color.blue(color) * .68f).toInt()
+        (Color.red(color) * .64f).toInt(),
+        (Color.green(color) * .64f).toInt(),
+        (Color.blue(color) * .64f).toInt()
     )
 }
