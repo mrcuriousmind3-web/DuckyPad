@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0b1120">
-  <meta name="description" content="DuckyPad turns your phone into a customizable wireless controller for Windows PC and Android TV. Free, open source, and DuckStation-ready.">
-  <meta property="og:title" content="DuckyPad — Your phone. Your gamepad.">
-  <meta property="og:description" content="A free customizable Wi-Fi & USB-tethered remote gamepad for Windows PC and Android TV.">
+  <meta name="theme-color" content="#030a19">
+  <meta name="description" content="DuckyPad turns your phones into customizable wireless Xbox 360 & TV controllers. Supports 2-Player co-op on Windows PC, custom stick curves, themes, and Android TV over Wi-Fi.">
+  <meta property="og:title" content="DuckyPad — Zero-Lag 2P Wireless Gamepad for PC & TV">
+  <meta property="og:description" content="Interactive mobile, web, and PC gamepad ecosystem with 2-Player multi-control, custom stick curves, placement studio, and Wi-Fi auto-discovery.">
   <meta property="og:type" content="website">
-  <title>DuckyPad — Your phone. Your gamepad.</title>
+  <title>DuckyPad — Phone to Gamepad. Pure Flow.</title>
   <link rel="icon" href="./app-icon.svg?v=5" type="image/svg+xml">
   <link rel="icon" href="./apple-touch-icon.png?v=5" type="image/png" sizes="180x180">
   <link rel="shortcut icon" href="./apple-touch-icon.png?v=5">
@@ -21,306 +21,1758 @@
   <style>
     :root {
       color-scheme: dark;
-      --bg: #0b1120;
-      --panel: #121d31;
-      --panel2: #1a2942;
-      --ink: #f6f8ff;
-      --muted: #a0b0cb;
-      --yellow: #ffd653;
-      --orange: #ffad43;
+      --bg: #030a19;
+      --bg-2: #07132c;
+      --surface: rgba(13, 24, 48, 0.72);
+      --surface-solid: #0d1933;
+      --surface-2: rgba(20, 35, 66, 0.85);
+      --well: rgba(6, 13, 28, 0.86);
+      --ink: #f4f7ff;
+      --muted: #9eb0d1;
+      --soft: #6f84ab;
+      --line: rgba(179, 208, 253, 0.14);
+      --line-strong: rgba(179, 208, 253, 0.28);
+      --blue: #2455c5;
+      --sky: #60ceff;
+      --sky-soft: rgba(96, 206, 255, 0.15);
+      --gold: #ffd653;
+      --orange: #ffab40;
+      --gold-soft: rgba(255, 214, 83, 0.14);
       --green: #72e6a4;
-      --blue: #75a8ed;
-      --line: rgba(193,211,242,.13);
-      --max: 1120px;
+      --green-soft: rgba(114, 230, 164, 0.14);
+      --coral: #ff7c94;
+      --shadow: 0 28px 80px rgba(0, 4, 16, 0.55);
+      --nav-bg: rgba(7, 15, 34, 0.74);
+      --radius: 22px;
+      --max: 1160px;
     }
+
+    html[data-theme="light"] {
+      color-scheme: light;
+      --bg: #eef3fa;
+      --bg-2: #e3ecf7;
+      --surface: rgba(255, 255, 255, 0.82);
+      --surface-solid: #ffffff;
+      --surface-2: rgba(242, 246, 253, 0.96);
+      --well: #e6eef9;
+      --ink: #0a1428;
+      --muted: #4b5e80;
+      --soft: #6f82a3;
+      --line: rgba(18, 42, 88, 0.11);
+      --line-strong: rgba(36, 85, 197, 0.25);
+      --blue: #2455c5;
+      --sky: #1769d6;
+      --sky-soft: rgba(36, 85, 197, 0.10);
+      --gold: #d98a08;
+      --orange: #e67312;
+      --gold-soft: rgba(217, 138, 8, 0.12);
+      --green: #14965b;
+      --green-soft: rgba(20, 150, 91, 0.12);
+      --coral: #d84361;
+      --shadow: 0 22px 60px rgba(14, 34, 72, 0.12);
+      --nav-bg: rgba(255, 255, 255, 0.78);
+    }
+
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; background: var(--bg); }
     body {
-      margin: 0; color: var(--ink);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      margin: 0;
+      color: var(--ink);
+      font-family: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
       background:
-        radial-gradient(ellipse at 15% 0%, rgba(255,214,83,.12), transparent 35rem),
-        radial-gradient(ellipse at 95% 28%, rgba(78,128,208,.13), transparent 33rem),
-        var(--bg);
+        radial-gradient(ellipse 68% 46% at 18% -6%, rgba(36, 85, 197, 0.28), transparent 70%),
+        radial-gradient(ellipse 52% 40% at 88% 8%, rgba(96, 206, 255, 0.16), transparent 65%),
+        radial-gradient(ellipse 46% 36% at 50% 42%, rgba(255, 214, 83, 0.08), transparent 70%),
+        linear-gradient(180deg, var(--bg), var(--bg-2));
+      overflow-x: hidden;
+      transition: background 0.3s ease, color 0.3s ease;
     }
+
+    html[data-theme="light"] body {
+      background:
+        radial-gradient(ellipse 68% 44% at 18% -6%, rgba(36, 85, 197, 0.14), transparent 70%),
+        radial-gradient(ellipse 52% 38% at 88% 8%, rgba(255, 194, 66, 0.15), transparent 65%),
+        linear-gradient(180deg, #f3f7fd, #e7effa);
+    }
+
     a { color: inherit; text-decoration: none; }
-    button { font: inherit; }
-    .wrap { width: min(var(--max), calc(100% - 44px)); margin: 0 auto; }
-    .nav { height: 84px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-    .brand { display: flex; align-items: center; gap: 11px; font-weight: 900; font-size: 19px; letter-spacing: -.5px; }
-    .brand img { width: 48px; height: 48px; }
-    .brand span { color: var(--yellow); }
-    .navlinks { display: flex; align-items: center; gap: 28px; color: var(--muted); font-size: 13px; font-weight: 700; }
-    .navlinks a:hover, .footer a:hover { color: var(--yellow); }
-    .nav-cta { border: 1px solid rgba(255,214,83,.38); border-radius: 999px; padding: 10px 16px; color: var(--yellow); }
-    .hero { display: grid; grid-template-columns: 1.08fr .92fr; align-items: center; gap: 32px; padding: 70px 0 76px; min-height: 580px; }
-    .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--yellow); font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .18em; }
-    .eyebrow:before { content: ""; width: 24px; height: 2px; background: var(--yellow); border-radius: 5px; }
-    h1 { margin: 19px 0 18px; max-width: 680px; font-size: clamp(46px, 7vw, 80px); letter-spacing: -4.5px; line-height: .98; }
-    h1 em { color: var(--yellow); font-style: normal; }
-    .lead { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.7; max-width: 565px; }
-    .actions { display: flex; flex-wrap: wrap; gap: 11px; margin-top: 28px; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 0 18px; border-radius: 13px; font-size: 13px; font-weight: 900; transition: transform .18s, filter .18s; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    .wrap { width: min(var(--max), calc(100% - 40px)); margin: 0 auto; }
+
+    /* Sticky Floating FlowOS Navbar */
+    .nav-shell {
+      position: sticky;
+      top: 14px;
+      z-index: 60;
+      padding: 0 20px;
+      pointer-events: none;
+    }
+    .nav {
+      pointer-events: auto;
+      width: min(var(--max), 100%);
+      margin: 0 auto;
+      height: 64px;
+      padding: 0 12px 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--nav-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 14px 40px rgba(0, 6, 20, 0.24);
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 17px;
+      letter-spacing: -0.5px;
+      white-space: nowrap;
+    }
+    .brand img { width: 34px; height: 34px; filter: drop-shadow(0 4px 10px rgba(255, 214, 83, 0.25)); }
+    .brand-mark { color: var(--gold); }
+    .ver-pill {
+      font-size: 10px;
+      font-weight: 850;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--sky-soft);
+      color: var(--sky);
+      border: 1px solid rgba(96, 206, 255, 0.25);
+      letter-spacing: 0.04em;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .nav-links a {
+      padding: 8px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--muted);
+      transition: background 0.18s, color 0.18s;
+    }
+    .nav-links a:hover {
+      background: var(--sky-soft);
+      color: var(--ink);
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      transition: transform 0.16s, border-color 0.16s;
+    }
+    .icon-btn:hover { transform: translateY(-1px); border-color: var(--line-strong); }
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(135deg, #2455c5, #3a7bff);
+      box-shadow: 0 8px 22px rgba(36, 85, 197, 0.35);
+      transition: transform 0.16s, filter 0.16s;
+      white-space: nowrap;
+    }
+    .nav-cta:hover { transform: translateY(-1px); filter: brightness(1.08); }
+
+    /* Hero */
+    .hero { padding: 54px 0 36px; text-align: center; }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      box-shadow: 0 6px 24px rgba(0, 8, 28, 0.18);
+      transition: transform 0.18s, border-color 0.18s;
+    }
+    .hero-badge:hover { transform: translateY(-1px); border-color: var(--sky); color: var(--ink); }
+    .hero-badge .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 4px rgba(114, 230, 164, 0.18);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(114, 230, 164, 0.16); }
+      50% { box-shadow: 0 0 0 7px rgba(114, 230, 164, 0.05); }
+    }
+
+    .hero h1 {
+      margin: 22px auto 16px;
+      max-width: 820px;
+      font-size: clamp(42px, 6.6vw, 76px);
+      line-height: 0.99;
+      letter-spacing: -0.045em;
+      font-weight: 900;
+    }
+    .grad-text {
+      background: linear-gradient(120deg, var(--sky) 0%, #99c2ff 38%, var(--gold) 92%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    html[data-theme="light"] .grad-text {
+      background: linear-gradient(120deg, #1b4fc9 0%, #2f77f0 55%, #d98a08 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+    .hero-lead {
+      margin: 0 auto;
+      max-width: 640px;
+      color: var(--muted);
+      font-size: clamp(15px, 2vw, 18px);
+      line-height: 1.65;
+    }
+    .hero-ctas {
+      margin-top: 28px;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 0 20px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      font-weight: 800;
+      border: 1px solid transparent;
+      transition: transform 0.18s, box-shadow 0.18s, filter 0.18s;
+    }
     .btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
-    .primary { color: #20283a; background: linear-gradient(135deg, var(--yellow), var(--orange)); box-shadow: 0 10px 28px rgba(255,190,66,.16); }
-    .greenbtn { color: #15212a; background: linear-gradient(135deg, #8df0b7, #5cd491); }
-    .bluebtn { color: #131f31; background: linear-gradient(135deg, #98c2ff, #6599e6); }
-    .secondary { border: 1px solid var(--line); background: rgba(22,34,56,.75); color: var(--ink); }
-    .meta { margin-top: 17px; color: #8195b5; font-size: 11px; }
-    .hero-art { position: relative; min-height: 445px; display: grid; place-items: center; }
-    .glow { position: absolute; width: 78%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255,214,83,.18), rgba(255,214,83,.02) 60%, transparent 71%); filter: blur(3px); }
-    .mascot-card { position: relative; width: min(100%, 420px); padding: 30px 25px 22px; border: 1px solid rgba(255,255,255,.14); border-radius: 32px; background: linear-gradient(145deg, rgba(30,46,74,.94), rgba(16,26,45,.94)); box-shadow: 0 34px 90px rgba(0,0,0,.35); transform: rotate(2deg); }
-    .mascot-card:before { content: ""; position: absolute; inset: 10px; border: 1px solid rgba(255,255,255,.05); border-radius: 24px; pointer-events: none; }
-    .mascot { position: relative; display: block; width: min(72%, 255px); margin: 4px auto 14px; filter: drop-shadow(0 17px 22px rgba(0,0,0,.27)); }
-    .mascot-caption { text-align: center; font-weight: 950; font-size: 24px; letter-spacing: -1px; }
-    .mascot-caption span { color: var(--yellow); }
-    .mascot-sub { color: var(--muted); text-align: center; margin-top: 5px; font-size: 11px; }
-    .float-chip { position: absolute; border: 1px solid var(--line); border-radius: 14px; background: rgba(18,29,49,.96); box-shadow: 0 12px 30px rgba(0,0,0,.22); padding: 12px 14px; font-size: 11px; font-weight: 850; }
-    .chip-one { left: -5px; top: 55px; transform: rotate(-5deg); }
-    .chip-two { right: -15px; bottom: 58px; transform: rotate(4deg); }
-    .chip-emoji { margin-right: 5px; }
-    .section { padding: 74px 0; border-top: 1px solid rgba(190,208,240,.08); }
-    .section-head { max-width: 680px; margin: 0 auto 36px; text-align: center; }
-    .section-head h2 { margin: 13px 0 11px; font-size: clamp(29px, 4vw, 43px); letter-spacing: -1.8px; }
-    .section-head p { margin: 0; color: var(--muted); line-height: 1.7; font-size: 14px; }
-    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
-    .feature { min-height: 176px; padding: 22px; border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(145deg, rgba(23,36,59,.91), rgba(16,26,44,.91)); }
-    .feature-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px; background: rgba(255,214,83,.12); font-size: 20px; }
-    .feature h3 { margin: 16px 0 8px; font-size: 16px; }
-    .feature p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
-    .setup-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; align-items: stretch; }
-    .three-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: stretch; }
-    .setup-card { padding: 24px; border: 1px solid var(--line); border-radius: 22px; background: rgba(18,29,49,.8); display: flex; flex-direction: column; justify-content: space-between; }
-    .setup-card h3 { margin: 0 0 16px; font-size: 18px; }
-    .steps { display: grid; gap: 14px; }
-    .step { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start; }
-    .num { width: 28px; height: 28px; display: grid; place-items: center; background: rgba(255,214,83,.13); color: var(--yellow); border-radius: 9px; font-size: 12px; font-weight: 950; }
-    .step strong { display: block; font-size: 13px; margin: 2px 0 4px; }
-    .step p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
-    .key-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    .key-table td { padding: 11px 5px; border-bottom: 1px solid var(--line); color: var(--muted); }
-    .key-table td:last-child { color: var(--yellow); text-align: right; font-family: ui-monospace, Consolas, monospace; font-weight: 900; }
-    .key-table tr:last-child td { border-bottom: 0; }
-    .notice { margin-top: 16px; padding: 13px 15px; border: 1px solid rgba(255,214,83,.19); border-radius: 13px; background: rgba(255,214,83,.06); color: #c4cde0; font-size: 11px; line-height: 1.65; }
-    .download { padding: 34px; border: 1px solid rgba(255,214,83,.24); border-radius: 26px; background: radial-gradient(circle at 100% 0%, rgba(255,214,83,.12), transparent 42%), linear-gradient(145deg, #1b2a45, #121d31); display: flex; gap: 25px; align-items: center; justify-content: space-between; }
-    .download h2 { margin: 8px 0; font-size: clamp(26px, 4vw, 38px); letter-spacing: -1.5px; }
-    .download p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; max-width: 540px; }
-    .download-actions { flex-shrink: 0; display: flex; flex-direction: column; gap: 9px; align-items: stretch; }
-    .download-actions .btn { min-width: 225px; }
-    .faq { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    details { border: 1px solid var(--line); border-radius: 15px; background: rgba(18,29,49,.65); padding: 17px 18px; }
-    summary { cursor: pointer; font-size: 12px; font-weight: 850; }
-    details p { margin: 12px 0 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
-    .footer { padding: 30px 0 38px; border-top: 1px solid rgba(190,208,240,.08); display: flex; justify-content: space-between; gap: 20px; color: #7e92b2; font-size: 11px; }
-    .footer-links { display: flex; gap: 17px; }
-    .footbrand { color: var(--yellow); font-weight: 900; }
-    @media (max-width: 920px) {
-      .three-grid { grid-template-columns: 1fr; }
+    .btn-gold {
+      background: linear-gradient(135deg, #ffd85d, #ffaa3b);
+      color: #171f33;
+      box-shadow: 0 12px 28px rgba(255, 190, 56, 0.22);
     }
-    @media (max-width: 760px) {
-      .wrap { width: min(var(--max), calc(100% - 30px)); }
-      .nav { height: 72px; }
-      .navlinks { gap: 13px; font-size: 11px; }
-      .navlinks a:not(.nav-cta) { display: none; }
-      .hero { grid-template-columns: 1fr; padding: 48px 0 60px; gap: 5px; }
-      h1 { letter-spacing: -3px; }
-      .hero-art { min-height: 370px; }
-      .mascot-card { width: min(84%, 370px); }
-      .chip-one { left: 0; top: 35px; } .chip-two { right: 0; bottom: 38px; }
-      .features { grid-template-columns: 1fr 1fr; }
-      .setup-grid { grid-template-columns: 1fr; }
-      .download { display: block; padding: 27px; }
-      .download-actions { align-items: stretch; margin-top: 22px; }
-      .faq { grid-template-columns: 1fr; }
-      .footer { flex-direction: column; }
+    .btn-green {
+      background: linear-gradient(135deg, #8df0b7, #46ca84);
+      color: #0b1c15;
+      box-shadow: 0 12px 26px rgba(92, 212, 145, 0.18);
     }
-    @media (max-width: 460px) {
-      .features { grid-template-columns: 1fr; }
-      .hero-art { min-height: 330px; }
-      .mascot-card { width: 82%; padding: 23px 18px 20px; }
-      .mascot { width: 68%; }
-      .download-actions { display: grid; grid-template-columns: 1fr; }
+    .btn-blue {
+      background: linear-gradient(135deg, #74baff, #2a65db);
+      color: #fff;
+      box-shadow: 0 12px 26px rgba(42, 101, 219, 0.24);
     }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *:before, *:after { transition: none !important; } }
+    .btn-glass {
+      background: var(--surface);
+      border-color: var(--line-strong);
+      color: var(--ink);
+      backdrop-filter: blur(12px);
+    }
+    .hero-meta {
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--soft);
+      font-weight: 600;
+    }
+
+    /* FlowOS Signature Interactive Workspace Dock */
+    .showcase-wrap {
+      margin: 40px auto 0;
+      border-radius: 28px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      text-align: left;
+      position: relative;
+      overflow: hidden;
+    }
+    .showcase-wrap::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+      pointer-events: none;
+    }
+    .showcase-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 4px 6px 14px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 16px;
+    }
+    .window-dots { display: flex; gap: 7px; align-items: center; }
+    .window-dots span { width: 11px; height: 11px; border-radius: 50%; }
+    .window-dots span:nth-child(1) { background: #ff5f56; }
+    .window-dots span:nth-child(2) { background: #ffbd2e; }
+    .window-dots span:nth-child(3) { background: #27c93f; }
+    .dock-tabs {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--well);
+      border: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+    .dock-tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 750;
+      transition: background 0.18s, color 0.18s;
+    }
+    .dock-tab.active {
+      background: linear-gradient(135deg, #2455c5, #3a7bff);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(36, 85, 197, 0.35);
+    }
+    .dock-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 750;
+      color: var(--green);
+      background: var(--green-soft);
+      border: 1px solid rgba(114, 230, 164, 0.25);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .dock-pane { display: none; }
+    .dock-pane.active { display: block; animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Interactive Playground Grid (Phone + Live PC Link) */
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.85fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+    .sim-controls-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .mini-pills {
+      display: inline-flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .mini-pill {
+      border: 1px solid var(--line);
+      background: var(--well);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11px;
+      font-weight: 800;
+      transition: all 0.15s;
+    }
+    .mini-pill.active {
+      background: var(--gold);
+      color: #161e30;
+      border-color: var(--gold);
+    }
+    .mini-pill.p2.active {
+      background: var(--sky);
+      color: #061326;
+      border-color: var(--sky);
+    }
+    .swatch-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      transition: transform 0.15s;
+    }
+    .swatch-dot.active { transform: scale(1.18); border-color: #fff; box-shadow: 0 0 0 3px var(--sky-soft); }
+
+    .phone-stage {
+      border-radius: 24px;
+      border: 2px solid var(--line-strong);
+      padding: 14px 16px 16px;
+      background: linear-gradient(155deg, var(--sim-top, #132240), var(--sim-bot, #081022));
+      color: #f4f7ff;
+      position: relative;
+      user-select: none;
+      touch-action: none;
+      transition: transform 0.08s;
+    }
+    .phone-stage.rumbling { animation: rumbleShake 0.22s linear 2; }
+    @keyframes rumbleShake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-3px, 2px); }
+      50% { transform: translate(3px, -2px); }
+      75% { transform: translate(-2px, -1px); }
+    }
+    .phone-hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 850;
+      margin-bottom: 10px;
+      color: #cbd8f2;
+    }
+    .hud-tag {
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .hud-tag.p1 { color: #ffd653; border-color: rgba(255, 214, 83, 0.45); background: rgba(255, 214, 83, 0.12); }
+    .hud-tag.p2 { color: #60ceff; border-color: rgba(96, 206, 255, 0.45); background: rgba(96, 206, 255, 0.12); }
+
+    .pad-shoulders {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .pad-shoulder-grp { display: flex; gap: 8px; }
+    .v-btn {
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(28, 46, 82, 0.85);
+      color: #f5f8ff;
+      font-weight: 900;
+      font-size: 11px;
+      border-radius: 10px;
+      padding: 8px 15px;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+      transition: transform 0.07s, background 0.07s;
+    }
+    .v-btn.pressed, .v-btn:active {
+      background: var(--sim-accent, #ffd653);
+      color: #161d2f;
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+    .pad-main {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+    .pad-cluster { display: flex; align-items: center; justify-content: space-around; gap: 8px; }
+    .v-stick-well {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 45% 35%, #233862, #0e1830 75%);
+      border: 1.5px solid rgba(180, 205, 248, 0.25);
+      position: relative;
+      touch-action: none;
+      cursor: grab;
+    }
+    .v-stick-well:active { cursor: grabbing; }
+    .v-stick-knob {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle at 35% 30%, #fff1a8, var(--sim-accent, #ffd653));
+      border: 1.5px solid rgba(255, 255, 255, 0.6);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+    .v-dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 28px);
+      grid-template-rows: repeat(3, 28px);
+      gap: 3px;
+    }
+    .v-dpad button { padding: 0; font-size: 11px; border-radius: 7px; }
+    .v-dpad .u { grid-area: 1 / 2; }
+    .v-dpad .l { grid-area: 2 / 1; }
+    .v-dpad .c { grid-area: 2 / 2; background: rgba(15, 26, 48, 0.8); border: 0; border-radius: 50%; pointer-events: none; }
+    .v-dpad .r { grid-area: 2 / 3; }
+    .v-dpad .d { grid-area: 3 / 2; }
+
+    .v-center {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+    .v-face {
+      display: grid;
+      grid-template-columns: repeat(3, 33px);
+      grid-template-rows: repeat(3, 33px);
+      gap: 4px;
+    }
+    .v-face button {
+      border-radius: 50%;
+      padding: 0;
+      font-size: 13px;
+      font-weight: 950;
+    }
+    .v-face .y { grid-area: 1 / 2; background: linear-gradient(145deg, #f3d26c, #bc9133); color: #1d2436; }
+    .v-face .x { grid-area: 2 / 1; background: linear-gradient(145deg, #74b0f6, #3c69b5); }
+    .v-face .b { grid-area: 2 / 3; background: linear-gradient(145deg, #ed7c8c, #af3e53); }
+    .v-face .a { grid-area: 3 / 2; background: linear-gradient(145deg, #6bd09d, #2d875e); }
+
+    /* Live PC XInput Mirror Card in Simulator */
+    .pc-mirror {
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      background: var(--well);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .pc-mirror-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 850;
+      color: var(--muted);
+    }
+    .axis-readouts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11.5px;
+    }
+    .axis-box {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .axis-box strong { display: block; font-size: 10px; color: var(--soft); margin-bottom: 4px; font-family: inherit; }
+    .event-log {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11px;
+      color: var(--sky);
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(36, 85, 197, 0.08);
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+    }
+
+    /* Tab 2: PC Dual Host Preview */
+    .pc-host-mock {
+      border-radius: 20px;
+      border: 1px solid var(--line-strong);
+      background: linear-gradient(145deg, #0a1224, #111e3b);
+      color: #eef4ff;
+      padding: 18px;
+    }
+    .pc-host-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .pc-slots-preview {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .pc-slot-card {
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(116, 152, 214, 0.25);
+      background: rgba(15, 25, 48, 0.8);
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .pc-slot-card.p1 { border-color: rgba(255, 214, 83, 0.45); }
+    .pc-slot-card.p2 { border-color: rgba(96, 206, 255, 0.45); }
+    .pin-chip {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 20px;
+      font-weight: 900;
+      color: #ffd653;
+      background: #081022;
+      border: 1px solid rgba(255, 214, 83, 0.35);
+      border-radius: 12px;
+      padding: 8px 16px;
+    }
+
+    /* Tab 3: Android TV Preview */
+    .tv-frame {
+      border-radius: 22px;
+      border: 4px solid #1f2d4d;
+      background: linear-gradient(155deg, #091326, #040914);
+      color: #f4f7ff;
+      padding: 22px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+
+    /* Social Proof / Ecosystem Bar */
+    .eco-bar {
+      padding: 34px 0 18px;
+      text-align: center;
+    }
+    .eco-bar p {
+      margin: 0 0 14px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--soft);
+    }
+    .eco-logos {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .eco-chip {
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      transition: color 0.18s, border-color 0.18s, transform 0.18s;
+    }
+    .eco-chip:hover { color: var(--ink); border-color: var(--line-strong); transform: translateY(-2px); }
+
+    /* Sections & Bento Grid */
+    .section { padding: 72px 0; }
+    .section-head {
+      max-width: 680px;
+      margin: 0 auto 40px;
+      text-align: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--sky);
+    }
+    .section-head h2 {
+      margin: 12px 0 12px;
+      font-size: clamp(30px, 4.4vw, 46px);
+      letter-spacing: -0.04em;
+      line-height: 1.06;
+    }
+    .section-head p { margin: 0; color: var(--muted); font-size: 15.5px; line-height: 1.65; }
+
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 16px;
+    }
+    .bento-card {
+      grid-column: span 2;
+      position: relative;
+      overflow: hidden;
+      padding: 24px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      transition: transform 0.22s ease, border-color 0.22s ease;
+    }
+    .bento-card.wide { grid-column: span 4; }
+    .bento-card.half { grid-column: span 3; }
+    .bento-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgba(96, 206, 255, 0.11), transparent 65%);
+      opacity: 0;
+      transition: opacity 0.25s;
+      pointer-events: none;
+    }
+    .bento-card:hover { transform: translateY(-3px); border-color: var(--line-strong); }
+    .bento-card:hover::after { opacity: 1; }
+    .bento-card h3 { margin: 0 0 6px; font-size: 18px; letter-spacing: -0.02em; }
+    .bento-card p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+    .curve-widget {
+      display: grid;
+      grid-template-columns: 1fr 220px;
+      gap: 16px;
+      align-items: center;
+      background: var(--well);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    #curveCanvas { width: 100%; height: 170px; display: block; border-radius: 10px; }
+    .stage-mini {
+      position: relative;
+      height: 148px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: var(--well);
+      overflow: hidden;
+    }
+    .stage-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: 5px 9px;
+      border-radius: 9px;
+      font-size: 10px;
+      font-weight: 900;
+      border: 1px solid var(--sky);
+      background: var(--sky-soft);
+      color: var(--ink);
+      transition: left 0.35s cubic-bezier(.22, 1, .36, 1), top 0.35s cubic-bezier(.22, 1, .36, 1);
+      white-space: nowrap;
+    }
+
+    /* Platform Workflow Switcher */
+    .workflow-shell {
+      border-radius: 26px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      padding: 26px;
+      box-shadow: var(--shadow);
+    }
+    .wf-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .wf-tab {
+      border: 1px solid var(--line);
+      background: var(--well);
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      transition: all 0.16s;
+    }
+    .wf-tab.active {
+      background: linear-gradient(135deg, #2455c5, #3a7bff);
+      border-color: transparent;
+      color: #fff;
+    }
+    .wf-pane { display: none; }
+    .wf-pane.active {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 24px;
+      align-items: center;
+      animation: fadeIn 0.22s ease;
+    }
+    .step-list { display: grid; gap: 14px; }
+    .step-item {
+      display: grid;
+      grid-template-columns: 32px 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    .step-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 900;
+      background: var(--sky-soft);
+      color: var(--sky);
+    }
+    .step-item strong { display: block; font-size: 14px; margin-bottom: 3px; }
+    .step-item span { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+
+    .spec-box {
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: var(--well);
+      padding: 20px;
+    }
+    .spec-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .spec-table td { padding: 10px 4px; border-bottom: 1px solid var(--line); color: var(--muted); }
+    .spec-table td:last-child { text-align: right; color: var(--gold); font-weight: 800; font-family: ui-monospace, Consolas, monospace; }
+    .spec-table tr:last-child td { border-bottom: 0; }
+
+    /* Download Hub */
+    .dl-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .dl-card {
+      padding: 24px;
+      border-radius: 22px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .dl-card.featured {
+      border-color: rgba(255, 214, 83, 0.4);
+      background: radial-gradient(circle at 100% 0%, rgba(255, 214, 83, 0.12), transparent 55%), var(--surface);
+    }
+    .dl-card:hover { transform: translateY(-3px); border-color: var(--line-strong); }
+    .dl-card h3 { margin: 8px 0 6px; font-size: 19px; }
+    .dl-card p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+
+    /* FAQ */
+    .faq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    details {
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      padding: 16px 18px;
+    }
+    summary { cursor: pointer; font-size: 13.5px; font-weight: 800; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    summary::after { content: "+"; color: var(--sky); font-size: 18px; font-weight: 700; }
+    details[open] summary::after { content: "−"; }
+    details p { margin: 12px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.65; }
+
+    /* Footer */
+    .footer {
+      padding: 32px 0 44px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 12px;
+      color: var(--soft);
+    }
+    .footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
+    .footer-links a:hover { color: var(--ink); }
+
+    .reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.5s ease, transform 0.5s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 960px) {
+      .sim-grid, .wf-pane.active, .tv-frame, .curve-widget { grid-template-columns: 1fr; }
+      .bento-card, .bento-card.wide, .bento-card.half { grid-column: span 6; }
+      .dl-grid, .faq-grid, .pc-slots-preview { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .wrap { width: min(var(--max), calc(100% - 26px)); }
+      .nav-links { display: none; }
+      .pad-main { grid-template-columns: 1fr; gap: 12px; }
+      .v-center { flex-direction: row; justify-content: center; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
   </style>
 </head>
 <body>
-  <header class="wrap nav">
-    <a class="brand" href="#top"><img src="./duck.svg" alt=""><span>DUCKY</span>PAD</a>
-    <nav class="navlinks" aria-label="Main navigation">
-      <a href="#features">Features</a>
-      <a href="#apps">Apps &amp; TV</a>
-      <a href="#duckstation">DuckStation</a>
-      <a class="nav-cta" href="#download">Download ↗</a>
-    </nav>
-  </header>
+  <div class="nav-shell">
+    <header class="nav">
+      <a class="brand" href="#top">
+        <img src="./duck.svg" alt="DuckyPad">
+        <span>DUCKY<span class="brand-mark">PAD</span></span>
+        <span class="ver-pill">v2.2</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#playground">Playground</a>
+        <a href="#features">Features</a>
+        <a href="#platforms">Platforms</a>
+        <a href="#download">Download</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="icon-btn" id="themeToggle" title="Toggle Cosmic Dark / Frost Light" aria-label="Toggle color theme">☀</button>
+        <a class="icon-btn" href="https://github.com/mrcuriousmind3-web/DuckyPad" title="GitHub Repository" aria-label="GitHub Repository">⌥</a>
+        <a class="nav-cta" href="#download">Download ↓</a>
+      </div>
+    </header>
+  </div>
 
   <main id="top">
-    <section class="wrap hero">
-      <div>
-        <div class="eyebrow">A tiny duck. Big controller energy.</div>
-        <h1>Your phone.<br>Your <em>gamepad.</em></h1>
-        <p class="lead">Turn your phone or tablet into a customizable wireless controller for Windows PC and Android TV. Tune stick curves, deadzones, and button placement freely — over Wi-Fi or USB tethering (PC).</p>
-        <div class="actions">
-          <a class="btn primary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/latest/DuckyPad.exe">↓ Windows .EXE</a>
-          <a class="btn greenbtn" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/android-latest/DuckyPad-Android.apk">↓ Mobile .APK</a>
-          <a class="btn bluebtn" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/tv-latest/DuckyPad-TV.apk">↓ TV .APK (Wi-Fi)</a>
-          <a class="btn secondary" href="https://github.com/mrcuriousmind3-web/DuckyPad">GitHub ↗</a>
-        </div>
-        <div class="meta">Free &amp; MIT open source · Windows 10/11 PC host · Android Mobile &amp; Android TV APKs · iOS Safari web app</div>
+    <!-- Hero + Interactive FlowOS Product Dock -->
+    <section class="wrap hero" id="playground">
+      <a class="hero-badge" href="#features">
+        <span class="pulse-dot"></span>
+        <span>Meet DuckyPad v2.2 — 2-Player Dual Xbox 360 &amp; Flow UI →</span>
+      </a>
+
+      <h1>Your phone.<br><span class="grad-text">Pure gamepad flow.</span></h1>
+      <p class="hero-lead">
+        Turn phones and tablets into ultra-low-latency <strong>Player 1 &amp; Player 2 Xbox 360 controllers</strong> on Windows PC, or a clean <strong>Wi-Fi controller for Android TV</strong> — customizable down to every stick curve.
+      </p>
+
+      <div class="hero-ctas">
+        <a class="btn btn-gold" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/latest/DuckyPad.exe">↓ Windows .EXE</a>
+        <a class="btn btn-green" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/android-latest/DuckyPad-Android.apk">↓ Mobile .APK</a>
+        <a class="btn btn-blue" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/tv-latest/DuckyPad-TV.apk">↓ TV .APK (Wi-Fi)</a>
+        <a class="btn btn-glass" href="https://github.com/mrcuriousmind3-web/DuckyPad">Star on GitHub ↗</a>
       </div>
-      <div class="hero-art" aria-label="DuckyPad duck mascot">
-        <div class="glow"></div>
-        <div class="float-chip chip-one"><span class="chip-emoji">📺</span> PC &amp; Android TV (Wi-Fi)</div>
-        <div class="mascot-card">
-          <img class="mascot" src="./duck.svg" alt="DuckyPad's yellow duck mascot">
-          <div class="mascot-caption">QUACK. <span>CUSTOMIZE.</span> PLAY.</div>
-          <div class="mascot-sub">Drag-and-drop placement, stick curves, haptics, and auto-discovery.</div>
+      <div class="hero-meta">Free · MIT Open Source · Zero Accounts · Windows 10/11 + Android Mobile + Android TV + iOS Safari</div>
+
+      <!-- Interactive Live Workspace Dock -->
+      <div class="showcase-wrap">
+        <div class="showcase-bar">
+          <div class="window-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="dock-tabs" role="tablist" aria-label="Interactive preview modes">
+            <button type="button" class="dock-tab active" data-dock="sim" role="tab" aria-selected="true">🎮 Live Controller Sandbox</button>
+            <button type="button" class="dock-tab" data-dock="pc" role="tab" aria-selected="false">🖥️ PC Dual-Pad Host</button>
+            <button type="button" class="dock-tab" data-dock="tv" role="tab" aria-selected="false">📺 Android TV (Wi-Fi)</button>
+          </div>
+          <div class="dock-status"><span class="pulse-dot" style="width:7px;height:7px;border-radius:50%;background:currentColor;"></span> <span id="dockPing">0.9 ms LAN</span></div>
         </div>
-        <div class="float-chip chip-two"><span class="chip-emoji">🎛️</span> Custom Specs &amp; Place</div>
+
+        <!-- Pane 1: Interactive Phone + PC Simulator -->
+        <div class="dock-pane active" data-dock-pane="sim">
+          <div class="sim-controls-head">
+            <div class="mini-pills" role="group" aria-label="Simulated Player Slot">
+              <button type="button" class="mini-pill active" data-sim-slot="1">Player 1 (Xbox #1)</button>
+              <button type="button" class="mini-pill p2" data-sim-slot="2">Player 2 (Xbox #2)</button>
+            </div>
+            <div class="mini-pills" role="group" aria-label="Button Label Profile">
+              <button type="button" class="mini-pill active" data-sim-prof="pc">Xbox</button>
+              <button type="button" class="mini-pill" data-sim-prof="ps1">PS1 / × ○ □ △</button>
+              <button type="button" class="mini-pill" data-sim-prof="nin">Nintendo</button>
+            </div>
+            <div class="mini-pills" aria-label="Controller Theme Swatch">
+              <button type="button" class="swatch-dot active" style="background:linear-gradient(135deg,#192b4f,#ffd653);" data-sim-theme="duck" title="Midnight Duck"></button>
+              <button type="button" class="swatch-dot" style="background:linear-gradient(135deg,#101c3d,#4da3ff);" data-sim-theme="ps" title="PlayStation Neon"></button>
+              <button type="button" class="swatch-dot" style="background:linear-gradient(135deg,#10281f,#5ce08e);" data-sim-theme="xbox" title="Xbox Emerald"></button>
+              <button type="button" class="swatch-dot" style="background:linear-gradient(135deg,#1e103b,#4bf0ff);" data-sim-theme="cyber" title="Cyber Vapor"></button>
+            </div>
+          </div>
+
+          <div class="sim-grid">
+            <div class="phone-stage" id="phoneStage">
+              <div class="phone-hud">
+                <span class="hud-tag p1" id="simSlotHud">P1 ⇄</span>
+                <span>INTERACTIVE DEMO — DRAG STICKS OR TAP BUTTONS</span>
+                <span class="hud-tag" style="color:#72e6a4;">● WI-FI</span>
+              </div>
+
+              <div class="pad-shoulders">
+                <div class="pad-shoulder-grp">
+                  <button type="button" class="v-btn" data-sim-btn="L2">L2</button>
+                  <button type="button" class="v-btn" data-sim-btn="L1">L1</button>
+                </div>
+                <div class="pad-shoulder-grp">
+                  <button type="button" class="v-btn" data-sim-btn="R1">R1</button>
+                  <button type="button" class="v-btn" data-sim-btn="R2">R2</button>
+                </div>
+              </div>
+
+              <div class="pad-main">
+                <div class="pad-cluster">
+                  <div class="v-stick-well" id="simLeftStick" aria-label="Interactive Left Analog Stick">
+                    <div class="v-stick-knob" id="simLeftKnob"></div>
+                  </div>
+                  <div class="v-dpad">
+                    <button type="button" class="v-btn u" data-sim-btn="UP">▲</button>
+                    <button type="button" class="v-btn l" data-sim-btn="LEFT">◀</button>
+                    <div class="c"></div>
+                    <button type="button" class="v-btn r" data-sim-btn="RIGHT">▶</button>
+                    <button type="button" class="v-btn d" data-sim-btn="DOWN">▼</button>
+                  </div>
+                </div>
+
+                <div class="v-center">
+                  <button type="button" class="v-btn" style="padding:5px 9px;font-size:9px;" data-sim-btn="SELECT">SEL</button>
+                  <button type="button" class="v-btn" style="padding:5px 9px;font-size:9px;" data-sim-btn="START">START</button>
+                </div>
+
+                <div class="pad-cluster">
+                  <div class="v-stick-well" id="simRightStick" aria-label="Interactive Right Analog Stick">
+                    <div class="v-stick-knob" id="simRightKnob"></div>
+                  </div>
+                  <div class="v-face">
+                    <button type="button" class="v-btn y" data-sim-btn="Y" data-face-key="y">Y</button>
+                    <button type="button" class="v-btn x" data-sim-btn="X" data-face-key="x">X</button>
+                    <button type="button" class="v-btn b" data-sim-btn="B" data-face-key="b">B</button>
+                    <button type="button" class="v-btn a" data-sim-btn="A" data-face-key="a">A</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pc-mirror">
+              <div class="pc-mirror-head">
+                <span id="mirrorHeader">WINDOWS XINPUT #1 STREAM</span>
+                <button type="button" class="mini-pill" id="simRumbleBtn">📳 Test Rumble</button>
+              </div>
+              <div class="axis-readouts">
+                <div class="axis-box"><strong>LEFT STICK (LS)</strong><span id="simLsReadout">(0.00, 0.00)</span></div>
+                <div class="axis-box"><strong>RIGHT STICK (RS)</strong><span id="simRsReadout">(0.00, 0.00)</span></div>
+                <div class="axis-box"><strong>ACTIVE BUTTON</strong><span id="simBtnReadout">Idle</span></div>
+                <div class="axis-box"><strong>PROFILE / SLOT</strong><span id="simMetaReadout">P1 · Xbox/PC</span></div>
+              </div>
+              <div class="event-log" id="simPacketLog">ws://pc:47821 → Drag any stick or tap buttons to preview live WebSocket frames.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pane 2: PC Dual-Pad Host -->
+        <div class="dock-pane" data-dock-pane="pc">
+          <div class="pc-host-mock">
+            <div class="pc-host-top">
+              <div>
+                <div style="font-size:18px;font-weight:900;color:#ffd653;">🦆 DuckyPad PC Host · Anti-Gravity Window</div>
+                <div style="font-size:12px;color:#9eb0d1;margin-top:2px;">Dual ViGEmBus Xbox 360 Virtual Controllers (#1 &amp; #2) · Auto-Discovery Beacon Active</div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <button type="button" class="mini-pill" id="hostSwapBtn">⇄ Swap P1 ↔ P2</button>
+                <button type="button" class="pin-chip" id="hostPinBtn" title="Click to test copy">482 917</button>
+              </div>
+            </div>
+            <div class="pc-slots-preview">
+              <div class="pc-slot-card p1">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <strong style="color:#ffd653;">PLAYER 1 · XBOX #1</strong>
+                  <span style="font-size:11px;color:#72e6a4;font-weight:800;" id="hostP1Label">● Android App (Wi-Fi)</span>
+                </div>
+                <div style="font-size:12px;color:#9eb0d1;">Dedicated XInput Slot 0 · Independent rumble forwarding to Player 1 phone.</div>
+              </div>
+              <div class="pc-slot-card p2">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <strong style="color:#60ceff;">PLAYER 2 · XBOX #2</strong>
+                  <span style="font-size:11px;color:#60ceff;font-weight:800;" id="hostP2Label">● Safari / Phone 2 (Wi-Fi)</span>
+                </div>
+                <div style="font-size:12px;color:#9eb0d1;">Dedicated XInput Slot 1 · Mix Mobile APK, USB Tethering, or Safari Web App seamlessly.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pane 3: Android TV (Wi-Fi Only) -->
+        <div class="dock-pane" data-dock-pane="tv">
+          <div class="tv-frame">
+            <div>
+              <div style="display:inline-flex;gap:6px;align-items:center;font-size:11px;font-weight:850;color:#60ceff;background:rgba(96,206,255,0.12);border:1px solid rgba(96,206,255,0.3);padding:4px 10px;border-radius:999px;margin-bottom:10px;">📺 ANDROID TV · WI-FI ONLY</div>
+              <h3 style="margin:0 0 8px;font-size:22px;">Leanback Gamepad Receiver</h3>
+              <p style="margin:0;color:#9eb0d1;font-size:13px;line-height:1.6;">Designed specifically for Google TV &amp; Android TV. Uses Android's native Gamepad IME keyboard with zero extra permissions and zero USB tethering clutter.</p>
+            </div>
+            <div style="border-radius:16px;border:1px solid rgba(96,206,255,0.28);background:rgba(12,24,48,0.85);padding:16px;display:grid;gap:10px;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;">
+                <span>TV Wi-Fi Broadcast</span>
+                <span style="color:#72e6a4;">● Listening :47821</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;">
+                <span>Gamepad IME Status</span>
+                <span style="color:#ffd653;">Ready (Active Keyboard)</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;">
+                <span>Left Stick → D-Pad</span>
+                <span style="color:#60ceff;">ON (Remote-Friendly)</span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
+    <!-- Ecosystem Strip -->
+    <section class="wrap eco-bar reveal">
+      <p>Play effortlessly across your setup</p>
+      <div class="eco-logos">
+        <span class="eco-chip">🎮 Steam &amp; PC Co-op</span>
+        <span class="eco-chip">🦆 DuckStation &amp; RetroArch</span>
+        <span class="eco-chip">🖥️ Windows 10 / 11 XInput</span>
+        <span class="eco-chip">📱 Android Mobile Themes</span>
+        <span class="eco-chip">📺 Android TV &amp; Google TV</span>
+        <span class="eco-chip">🧭 iPhone &amp; iPad Safari PWA</span>
+      </div>
+    </section>
+
+    <!-- Interactive Bento Feature Grid -->
     <section class="section" id="features">
       <div class="wrap">
-        <div class="section-head">
-          <div class="eyebrow">Built for every screen</div>
-          <h2>Customizable down to the deadzone.</h2>
-          <p>Native Android APK, Android TV Wi-Fi receiver, iPhone/iPad web app, and Windows host with live input monitor.</p>
+        <div class="section-head reveal">
+          <div class="eyebrow">Interactive Bento Architecture</div>
+          <h2>Customizable down to the curve.</h2>
+          <p>Test stick response curves, 2-Player swapping, and layout presets directly below.</p>
         </div>
-        <div class="features">
-          <article class="feature"><div class="feature-icon">📐</div><h3>Custom Placement</h3><p>Drag any stick, D-pad, trigger, or face cluster anywhere on screen. Resize controls (0.6x–1.6x), toggle visibility, and save presets.</p></article>
-          <article class="feature"><div class="feature-icon">🎛️</div><h3>Custom Specs</h3><p>Adjust left/right stick deadzone, sensitivity, response curves, floating stick origin, Y-axis invert, 8-way D-pad slide, and analog slide triggers.</p></article>
-          <article class="feature"><div class="feature-icon">📺</div><h3>Android TV (Wi-Fi Only)</h3><p>Install DuckyPad TV on Android TV or Google TV to play games and emulators with your phone over Wi-Fi via Gamepad IME — zero extra permissions.</p></article>
-          <article class="feature"><div class="feature-icon">📡</div><h3>Auto-Discovery</h3><p>No typing IPs. DuckyPad hosts advertise on local Wi-Fi so the Android app lists nearby PCs and TVs automatically.</p></article>
-          <article class="feature"><div class="feature-icon">📳</div><h3>Rumble &amp; Haptics</h3><p>Windows forwards ViGEmBus game rumble motors to your phone alongside customizable button tap haptics.</p></article>
-          <article class="feature"><div class="feature-icon">🦆</div><h3>DuckStation &amp; Multi-Profile</h3><p>Switch instantly between Xbox/PC, PlayStation/DuckStation (× ○ □ △), and Nintendo face labels.</p></article>
+
+        <div class="bento">
+          <!-- Wide Interactive Curve Lab -->
+          <article class="bento-card wide reveal">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+                <h3>🎛️ Analog Curve &amp; Gate Studio</h3>
+                <div class="mini-pills" id="curvePicker">
+                  <button type="button" class="mini-pill active" data-curve="linear">Linear</button>
+                  <button type="button" class="mini-pill" data-curve="smooth">Smooth</button>
+                  <button type="button" class="mini-pill" data-curve="aggressive">Aggressive</button>
+                  <button type="button" class="mini-pill" data-curve="scurve">S-Curve</button>
+                </div>
+              </div>
+              <p>Shape aim precision with independent Left &amp; Right stick deadzones, response curves, and Circular vs. 8-Way Octagon gates.</p>
+            </div>
+            <div class="curve-widget">
+              <canvas id="curveCanvas" width="420" height="170"></canvas>
+              <div style="display:grid;gap:10px;">
+                <label style="font-size:12px;font-weight:750;color:var(--muted);">
+                  Deadzone: <span id="dzLabel" style="color:var(--gold);">8%</span>
+                  <input type="range" id="dzRange" min="0" max="25" value="8" style="width:100%;margin-top:6px;accent-color:var(--gold);">
+                </label>
+                <div class="mini-pills">
+                  <button type="button" class="mini-pill active" data-gate="circle">Circle Gate</button>
+                  <button type="button" class="mini-pill" data-gate="octagon">Octagon Gate</button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 2P Co-op Card -->
+          <article class="bento-card reveal">
+            <div>
+              <h3>👥 2-Player Co-op</h3>
+              <p>Plug in two virtual Xbox 360 gamepads at once. Mix Android Mobile, USB cable, and iOS Safari in the same match.</p>
+            </div>
+            <div style="display:grid;gap:8px;padding:12px;border-radius:14px;background:var(--well);border:1px solid var(--line);">
+              <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;">
+                <span style="color:var(--gold);" id="bentoP1">P1 · Phone A</span>
+                <span style="color:var(--sky);" id="bentoP2">P2 · Phone B</span>
+              </div>
+              <button type="button" class="mini-pill" id="bentoSwapBtn" style="width:100%;">⇄ Test Instant P1 ↔ P2 Swap</button>
+            </div>
+          </article>
+
+          <!-- Layout Placement Presets -->
+          <article class="bento-card reveal">
+            <div>
+              <h3>📐 Placement Studio</h3>
+              <p>Drag controls anywhere, scale 0.6x–1.65x, snap symmetrically with Mirror, and switch presets mid-session.</p>
+              <div class="mini-pills" style="margin-top:10px;" id="presetPicker">
+                <button type="button" class="mini-pill active" data-preset="standard">Standard</button>
+                <button type="button" class="mini-pill" data-preset="fps">FPS Claw</button>
+                <button type="button" class="mini-pill" data-preset="racing">Racing</button>
+                <button type="button" class="mini-pill" data-preset="fighting">Fighting</button>
+              </div>
+            </div>
+            <div class="stage-mini" id="stageMini">
+              <div class="stage-node" data-node="l2">L2</div>
+              <div class="stage-node" data-node="r2">R2</div>
+              <div class="stage-node" data-node="ls">LS</div>
+              <div class="stage-node" data-node="dp">DPAD</div>
+              <div class="stage-node" data-node="rs">RS</div>
+              <div class="stage-node" data-node="abxy">ABXY</div>
+            </div>
+          </article>
+
+          <!-- Auto Discovery -->
+          <article class="bento-card half reveal">
+            <div>
+              <h3>📡 Zero-IP Wi-Fi Radar &amp; USB Tether</h3>
+              <p>Nearby PCs and Android TVs advertise automatically over local UDP discovery — showing open <code>0/2</code> or <code>1/2</code> player slots right on your phone before you tap Connect.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:11.5px;font-weight:800;">
+              <span class="eco-chip" style="padding:6px 12px;">🖥️ PC · Wi-Fi + USB</span>
+              <span class="eco-chip" style="padding:6px 12px;">📺 TV · Wi-Fi Only</span>
+              <span class="eco-chip" style="padding:6px 12px;">⚡ Turbo Rapid-Fire</span>
+            </div>
+          </article>
+
+          <!-- Zero Telemetry / Native Feel -->
+          <article class="bento-card half reveal">
+            <div>
+              <h3>🛡️ Private LAN Engine &amp; Native Themes</h3>
+              <p>Zero accounts, zero cloud relays, zero tracking. Every input stays strictly on your Wi-Fi or USB cable, paired with 5 built-in themes and per-player hardware rumble.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:11.5px;font-weight:800;">
+              <span class="eco-chip" style="padding:6px 12px;">📳 P1/P2 Rumble Split</span>
+              <span class="eco-chip" style="padding:6px 12px;">🦆 DuckStation Ready</span>
+              <span class="eco-chip" style="padding:6px 12px;">🔓 MIT Licensed</span>
+            </div>
+          </article>
         </div>
       </div>
     </section>
 
-    <section class="section" id="apps">
+    <!-- Tabbed Platform Hub -->
+    <section class="section" id="platforms">
       <div class="wrap">
-        <div class="section-head">
-          <div class="eyebrow">All platforms in one ecosystem</div>
-          <h2>Pick your controller &amp; host apps.</h2>
-          <p>Pair your mobile phone with your Windows PC (Wi-Fi or USB tethering) or your Android TV (Wi-Fi only).</p>
+        <div class="section-head reveal">
+          <div class="eyebrow">Every Screen Connected</div>
+          <h2>Choose how your squad plays.</h2>
+          <p>Select a platform below to inspect setup flow, DuckStation controller config, and direct releases.</p>
         </div>
-        <div class="three-grid">
-          <article class="setup-card">
-            <div>
-              <h3>Android Mobile APK</h3>
-              <div class="steps">
-                <div class="step"><div class="num">1</div><div><strong>Auto-discover PC or TV</strong><p>Connect to Windows PC (Wi-Fi or USB tethering) or Android TV (Wi-Fi) with automatic LAN discovery.</p></div></div>
-                <div class="step"><div class="num">2</div><div><strong>Customize Place &amp; Specs</strong><p>Move and resize every control freely, tune stick curves, enable 8-way D-pad slide, and save presets.</p></div></div>
-                <div class="step"><div class="num">3</div><div><strong>Auto-reconnect &amp; Rumble</strong><p>Seamlessly recovers from brief Wi-Fi drops and vibrates on Windows PC rumble feedback.</p></div></div>
-              </div>
-            </div>
-            <div class="actions">
-              <a class="btn greenbtn" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/android-latest/DuckyPad-Android.apk">↓ DuckyPad-Android.apk</a>
-            </div>
-          </article>
 
-          <article class="setup-card">
-            <div>
-              <h3>Android TV APK (Wi-Fi Only)</h3>
-              <div class="steps">
-                <div class="step"><div class="num">1</div><div><strong>Wi-Fi Only — No USB Tethering</strong><p>Runs cleanly on Android TV / Google TV over your local Wi-Fi network with zero extra permissions.</p></div></div>
-                <div class="step"><div class="num">2</div><div><strong>Gamepad IME Keyboard</strong><p>Enable &amp; select DuckyPad Wi-Fi Gamepad in TV Keyboard settings using the two big remote-friendly buttons.</p></div></div>
-                <div class="step"><div class="num">3</div><div><strong>Live TV Tester &amp; Web Support</strong><p>See inputs live on the TV screen; supports both the Mobile APK and Safari Web App over Wi-Fi.</p></div></div>
-              </div>
-            </div>
-            <div class="actions">
-              <a class="btn bluebtn" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/tv-latest/DuckyPad-TV.apk">↓ DuckyPad-TV.apk</a>
-            </div>
-          </article>
+        <div class="workflow-shell reveal">
+          <div class="wf-tabs" role="tablist">
+            <button type="button" class="wf-tab active" data-wf="win">🖥️ Windows PC Host (2P)</button>
+            <button type="button" class="wf-tab" data-wf="mobile">📱 Android Mobile APK</button>
+            <button type="button" class="wf-tab" data-wf="tv">📺 Android TV APK</button>
+            <button type="button" class="wf-tab" data-wf="ios">🧭 iPhone &amp; iPad Web App</button>
+            <button type="button" class="wf-tab" data-wf="duck">🦆 DuckStation Setup</button>
+          </div>
 
-          <article class="setup-card">
-            <div>
-              <h3>iPhone &amp; iPad Web App</h3>
-              <div class="steps">
-                <div class="step"><div class="num">1</div><div><strong>Open local address in Safari</strong><p>Visit the Wi-Fi address shown by DuckyPad on Windows PC or Android TV.</p></div></div>
-                <div class="step"><div class="num">2</div><div><strong>Add to Home Screen</strong><p>Tap Share → Add to Home Screen with Open as Web App enabled — no App Store needed.</p></div></div>
-                <div class="step"><div class="num">3</div><div><strong>Same Place &amp; Specs tools</strong><p>Tap Place or Specs in the web controller to drag, resize, and tune sticks &amp; triggers.</p></div></div>
-              </div>
+          <div class="wf-pane active" data-wf-pane="win">
+            <div class="step-list">
+              <div class="step-item"><div class="step-num">1</div><div><strong>Launch Rounded Anti-Gravity PC Host</strong><span>Run <code>DuckyPad.exe</code> and approve the bundled ViGEmBus setup once. Both Virtual Xbox 360 #1 and #2 register cleanly.</span></div></div>
+              <div class="step-item"><div class="step-num">2</div><div><strong>Connect 1 or 2 Players</strong><span>Leave host in <strong>2P Dual</strong> mode, share the 6-digit PIN, and watch both live controller monitors light up side-by-side.</span></div></div>
+              <div class="step-item"><div class="step-num">3</div><div><strong>Swap Slots &amp; Tune Floor</strong><span>Tap <strong>Swap P1 ↔ P2</strong> anytime mid-game, or adjust the host deadzone floor (<code>Off / 2% / 5%</code>).</span></div></div>
             </div>
-            <div class="notice">Free Safari web-app route over local Wi-Fi. Works with both Windows PC and Android TV hosts.</div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="duckstation">
-      <div class="wrap">
-        <div class="setup-grid">
-          <article class="setup-card">
-            <div>
-              <h3>Windows PC Host (<code>DuckyPad.exe</code>)</h3>
-              <div class="steps">
-                <div class="step"><div class="num">1</div><div><strong>Run DuckyPad.exe</strong><p>Approve the one-time ViGEmBus driver setup if missing. Use the built-in Allow Firewall button if needed.</p></div></div>
-                <div class="step"><div class="num">2</div><div><strong>Live Input Monitor</strong><p>Verify sticks, D-pad, triggers, face buttons, and rumble levels right inside the Windows app.</p></div></div>
-                <div class="step"><div class="num">3</div><div><strong>Wi-Fi or USB Tethering</strong><p>Tap your PC in the Android app or paste the address and enter the 6-digit pairing PIN.</p></div></div>
-              </div>
-            </div>
-          </article>
-          <article class="setup-card">
-            <div>
-              <h3>DuckStation Native Gamepad</h3>
-              <table class="key-table" aria-label="DuckStation virtual gamepad setup">
-                <tr><td>Windows device</td><td>Xbox 360 / XInput</td></tr>
-                <tr><td>Android TV input</td><td>Gamepad IME Keys</td></tr>
-                <tr><td>DuckStation port</td><td>Analog Controller</td></tr>
-                <tr><td>Mapping</td><td>Automatic / Direct Map</td></tr>
-                <tr><td>Face labels</td><td>× / ○ / □ / △</td></tr>
+            <div class="spec-box">
+              <table class="spec-table">
+                <tr><td>Virtual Device</td><td>2x Xbox 360 (ViGEmBus)</td></tr>
+                <tr><td>Connectivity</td><td>Wi-Fi LAN + USB Tethering</td></tr>
+                <tr><td>Rumble Motors</td><td>Split P1 &amp; P2 Forwarding</td></tr>
+                <tr><td>Download</td><td>DuckyPad.exe (Win x64)</td></tr>
               </table>
-              <div class="notice">On Windows: Settings → Controllers → enable XInput → Analog Controller (DualShock) → Automatic Mapping (<code>XInput/0</code>). On Android TV: enable DuckyPad Wi-Fi Gamepad keyboard, then map Port 1 in DuckStation.</div>
             </div>
-          </article>
+          </div>
+
+          <div class="wf-pane" data-wf-pane="mobile">
+            <div class="step-list">
+              <div class="step-item"><div class="step-num">1</div><div><strong>Tap Discovered PC or TV in Radar</strong><span>Nearby hosts auto-appear showing active slot status (<code>0/2 open</code> or <code>1/2 P1</code>).</span></div></div>
+              <div class="step-item"><div class="step-num">2</div><div><strong>Pick Auto, Player 1, or Player 2</strong><span>Select your slot before connecting, or tap the glowing <code>P1 ⇄</code> / <code>P2 ⇄</code> badge inside the HUD anytime.</span></div></div>
+              <div class="step-item"><div class="step-num">3</div><div><strong>Customize Everything</strong><span>Open <strong>Controls Settings</strong> for themes, stick curves, octagon gates, turbo rapid-fire, and Layout Studio.</span></div></div>
+            </div>
+            <div class="spec-box">
+              <table class="spec-table">
+                <tr><td>UI Themes</td><td>5 Illustrated Themes</td></tr>
+                <tr><td>Stick Tuning</td><td>Deadzone, Outer, 4 Curves</td></tr>
+                <tr><td>Turbo Mode</td><td>4–25 Hz Multi-Button</td></tr>
+                <tr><td>Download</td><td>DuckyPad-Android.apk</td></tr>
+              </table>
+            </div>
+          </div>
+
+          <div class="wf-pane" data-wf-pane="tv">
+            <div class="step-list">
+              <div class="step-item"><div class="step-num">1</div><div><strong>Install DuckyPad TV over Wi-Fi</strong><span>Zero USB tethering and zero extra permissions — strictly local Wi-Fi communication.</span></div></div>
+              <div class="step-item"><div class="step-num">2</div><div><strong>Enable Gamepad IME Keyboard</strong><span>Use the TV remote-friendly setup buttons to activate DuckyPad Wi-Fi Gamepad in Android TV Keyboard settings.</span></div></div>
+              <div class="step-item"><div class="step-num">3</div><div><strong>Play with Mobile APK or Safari</strong><span>Connect over Wi-Fi using the 6-digit PIN and verify live button presses on the TV monitor.</span></div></div>
+            </div>
+            <div class="spec-box">
+              <table class="spec-table">
+                <tr><td>Transport</td><td>Wi-Fi Only (:47821)</td></tr>
+                <tr><td>Input Driver</td><td>Android Gamepad IME</td></tr>
+                <tr><td>TV Navigation</td><td>DPAD Center / Back toggle</td></tr>
+                <tr><td>Download</td><td>DuckyPad-TV.apk</td></tr>
+              </table>
+            </div>
+          </div>
+
+          <div class="wf-pane" data-wf-pane="ios">
+            <div class="step-list">
+              <div class="step-item"><div class="step-num">1</div><div><strong>Open Local Host URL in Safari</strong><span>Enter the Wi-Fi address shown by DuckyPad on PC or Android TV.</span></div></div>
+              <div class="step-item"><div class="step-num">2</div><div><strong>Install as Fullscreen Web App</strong><span>Tap Share → Add to Home Screen with Open as Web App enabled — zero App Store downloads.</span></div></div>
+              <div class="step-item"><div class="step-num">3</div><div><strong>Join as Player 1 or Player 2</strong><span>Pick <code>Auto Slot</code>, <code>Player 1</code>, or <code>Player 2</code> right on the pair card and customize via <code>Place</code> &amp; <code>Specs</code>.</span></div></div>
+            </div>
+            <div class="spec-box">
+              <table class="spec-table">
+                <tr><td>Requirement</td><td>Built right into DuckyPad.exe</td></tr>
+                <tr><td>Layouts</td><td>iPad Wide, Dual, Classic, Custom</td></tr>
+                <tr><td>2-Player Support</td><td>Full P1/P2 Pair &amp; Swap</td></tr>
+                <tr><td>Profiles</td><td>Xbox / PS1 / Nintendo</td></tr>
+              </table>
+            </div>
+          </div>
+
+          <div class="wf-pane" data-wf-pane="duck">
+            <div class="step-list">
+              <div class="step-item"><div class="step-num">1</div><div><strong>Enable XInput on Windows</strong><span>In DuckStation: Settings → Controllers → check <strong>Enable XInput</strong> so both <code>XInput/0</code> and <code>XInput/1</code> appear.</span></div></div>
+              <div class="step-item"><div class="step-num">2</div><div><strong>Map Port 1 &amp; Port 2</strong><span>Set Controller Port 1 &amp; Port 2 to <strong>Analog Controller (DualShock)</strong> and run Automatic Mapping on each.</span></div></div>
+              <div class="step-item"><div class="step-num">3</div><div><strong>Switch Phones to PS1 Profile</strong><span>Tap <code>PS1</code> in DuckyPad Mobile or Web to display crisp PlayStation <code>× ○ □ △</code> face buttons.</span></div></div>
+            </div>
+            <div class="spec-box">
+              <table class="spec-table">
+                <tr><td>Port 1 Device</td><td>XInput/0 (Player 1)</td></tr>
+                <tr><td>Port 2 Device</td><td>XInput/1 (Player 2)</td></tr>
+                <tr><td>Face Symbols</td><td>× / ○ / □ / △</td></tr>
+                <tr><td>Android TV DuckStation</td><td>Map Gamepad IME keys</td></tr>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
+    <!-- Download Matrix -->
     <section class="section" id="download">
       <div class="wrap">
-        <div class="download">
-          <div>
-            <div class="eyebrow">Download DuckyPad</div>
-            <h2>Ready for PC, Phone, and TV.</h2>
-            <p>Grab the Windows EXE host, Android Mobile APK, and Wi-Fi-only Android TV APK directly from GitHub Releases.</p>
-          </div>
-          <div class="download-actions">
-            <a class="btn primary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/latest/DuckyPad.exe">↓ Windows EXE (DuckyPad.exe)</a>
-            <a class="btn greenbtn" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/android-latest/DuckyPad-Android.apk">↓ Mobile APK (DuckyPad-Android.apk)</a>
-            <a class="btn bluebtn" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/tv-latest/DuckyPad-TV.apk">↓ Android TV APK (DuckyPad-TV.apk)</a>
-            <a class="btn secondary" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases">All Releases &amp; Checksums ↗</a>
-          </div>
+        <div class="section-head reveal">
+          <div class="eyebrow">Direct GitHub Releases</div>
+          <h2>Download DuckyPad v2.2</h2>
+          <p>Always fresh from the official automated CI releases — zero installers full of bloat.</p>
+        </div>
+
+        <div class="dl-grid">
+          <article class="dl-card featured reveal">
+            <div>
+              <span class="ver-pill" style="background:var(--gold-soft);color:var(--gold);border-color:rgba(255,214,83,0.35);">RECOMMENDED FOR PC</span>
+              <h3>Windows PC Host</h3>
+              <p>Single-file self-contained <code>DuckyPad.exe</code> with Dual Xbox 360 support, ViGEmBus driver setup, Web Controller server, and Live 2P Monitor.</p>
+            </div>
+            <a class="btn btn-gold" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/latest/DuckyPad.exe">↓ Download DuckyPad.exe</a>
+          </article>
+
+          <article class="dl-card reveal">
+            <div>
+              <span class="ver-pill" style="background:var(--green-soft);color:var(--green);border-color:rgba(114,230,164,0.35);">ANDROID MOBILE</span>
+              <h3>Android Phone &amp; Tablet</h3>
+              <p>Native illustrated Android APK with 5 themes, Controls Tuning Studio, Placement Studio, UDP host radar, and Player 1 / Player 2 slot switching.</p>
+            </div>
+            <a class="btn btn-green" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/android-latest/DuckyPad-Android.apk">↓ Download Mobile APK</a>
+          </article>
+
+          <article class="dl-card reveal">
+            <div>
+              <span class="ver-pill">ANDROID TV · WI-FI ONLY</span>
+              <h3>Android TV &amp; Google TV</h3>
+              <p>Leanback TV host APK connecting purely over Wi-Fi via Gamepad IME with remote-friendly setup and live key visualization.</p>
+            </div>
+            <a class="btn btn-blue" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/tv-latest/DuckyPad-TV.apk">↓ Download TV APK</a>
+          </article>
         </div>
       </div>
     </section>
 
+    <!-- FAQ -->
     <section class="section" id="faq">
       <div class="wrap">
-        <div class="section-head">
-          <div class="eyebrow">Quick answers</div>
-          <h2>Before you quack off.</h2>
+        <div class="section-head reveal">
+          <div class="eyebrow">Answers</div>
+          <h2>Everything before you quack off.</h2>
         </div>
-        <div class="faq">
-          <details><summary>Does the Android TV app support USB tethering?</summary><p>No — DuckyPad TV is deliberately Wi-Fi only and excludes USB tethering. Connect your phone and TV to the same Wi-Fi network.</p></details>
-          <details><summary>How does the TV app send inputs to games without root?</summary><p>DuckyPad TV uses Android's standard Input Method Service (Gamepad IME) with no extra permissions, sending standard Android gamepad and D-pad KeyEvents once selected as the active keyboard.</p></details>
-          <details><summary>Can I move and resize buttons on both Android and iPhone?</summary><p>Yes! Tap Place to drag controls anywhere, resize them, toggle visibility, and switch presets. Tap Specs to tune stick deadzones, curves, sensitivity, 8-way D-pad slide, and triggers.</p></details>
-          <details><summary>Is it free and open source?</summary><p>Yes. DuckyPad is MIT licensed with zero accounts, subscriptions, or cloud relays.</p></details>
+
+        <div class="faq-grid reveal">
+          <details>
+            <summary>How do two players play on the same Windows PC game?</summary>
+            <p>Launch <code>DuckyPad.exe</code> (2P Dual is enabled by default). Player 1 and Player 2 simply connect from two phones (using the Mobile APK, Safari Web App, or USB tethering) with the same 6-digit PIN. Auto Slot assigns P1 and P2 automatically, and you can swap players anytime.</p>
+          </details>
+          <details>
+            <summary>Can one player use Android Mobile and Player 2 use iPhone Safari?</summary>
+            <p>Yes! Because the PC host exposes standard local WebSockets for both the Android app and built-in Web App, Player 1 and Player 2 can mix Android APK, USB tethering, and iOS/iPadOS Safari freely.</p>
+          </details>
+          <details>
+            <summary>Why is the Android TV APK Wi-Fi only?</summary>
+            <p>Android TV runs cleanly on your home Wi-Fi with zero extra USB/ADB permissions. Pair from your phone using the Radar or IP address and enable DuckyPad Wi-Fi Gamepad in TV Keyboard settings.</p>
+          </details>
+          <details>
+            <summary>Are stick curves, themes, and custom button layouts saved?</summary>
+            <p>Yes. Every setting in Controls Settings (themes, deadzones, response curves, octagon/circle gates, turbo keys, haptic levels) and Layout Studio presets persists locally on your device.</p>
+          </details>
         </div>
       </div>
     </section>
   </main>
 
   <footer class="wrap footer">
-    <div><span class="footbrand">🦆 DuckyPad</span> · Free, open source, and slightly quackers.</div>
+    <div><strong style="color:var(--gold);">🦆 DuckyPad v2.2</strong> · Free, open source, local-first virtual gamepad.</div>
     <div class="footer-links">
       <a href="https://github.com/mrcuriousmind3-web/DuckyPad">GitHub</a>
-      <a href="https://github.com/mrcuriousmind3-web/DuckyPad/releases">Releases</a>
+      <a href="https://github.com/mrcuriousmind3-web/DuckyPad/releases">All Releases &amp; SHA-256</a>
       <a href="https://github.com/mrcuriousmind3-web/DuckyPad/blob/main/LICENSE">MIT License</a>
     </div>
   </footer>
+
+  <script>
+    // 1. Dark / Light FlowOS Theme Switcher
+    const html = document.documentElement;
+    const themeToggle = document.getElementById('themeToggle');
+    let activeCurve = 'linear';
+    let activeGate = 'circle';
+    let activeDeadzone = 0.08;
+    function applyPageTheme(mode) {
+      html.setAttribute('data-theme', mode);
+      themeToggle.textContent = mode === 'light' ? '☾' : '☀';
+      try { localStorage.setItem('duckypad.site.theme', mode); } catch (_) {}
+      if (typeof drawCurveCanvas === 'function') drawCurveCanvas();
+    }
+    const savedTheme = (() => { try { return localStorage.getItem('duckypad.site.theme'); } catch (_) { return null; } })();
+    applyPageTheme(savedTheme === 'light' ? 'light' : 'dark');
+    themeToggle.addEventListener('click', () => {
+      applyPageTheme(html.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+    });
+
+    // 2. Bento Cursor Spotlight & Scroll Reveal
+    document.querySelectorAll('.bento-card').forEach(card => {
+      card.addEventListener('pointermove', e => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+        card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+      });
+    });
+
+    const revealEls = document.querySelectorAll('.reveal');
+    if ('IntersectionObserver' in window) {
+      const obs = new IntersectionObserver(entries => {
+        entries.forEach(en => {
+          if (en.isIntersecting) {
+            en.target.classList.add('visible');
+            obs.unobserve(en.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      revealEls.forEach(el => obs.observe(el));
+    } else {
+      revealEls.forEach(el => el.classList.add('visible'));
+    }
+
+    // 3. Hero Interactive Dock Tabs
+    const dockTabs = document.querySelectorAll('[data-dock]');
+    const dockPanes = document.querySelectorAll('[data-dock-pane]');
+    dockTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const id = tab.dataset.dock;
+        dockTabs.forEach(t => {
+          const on = t === tab;
+          t.classList.toggle('active', on);
+          t.setAttribute('aria-selected', String(on));
+        });
+        dockPanes.forEach(p => p.classList.toggle('active', p.dataset.dockPane === id));
+      });
+    });
+
+    // 4. Interactive Simulator Logic (Sticks, Buttons, Profiles, Slots, Themes, Rumble)
+    const phoneStage = document.getElementById('phoneStage');
+    const simSlotHud = document.getElementById('simSlotHud');
+    const mirrorHeader = document.getElementById('mirrorHeader');
+    const simMetaReadout = document.getElementById('simMetaReadout');
+    const simLsReadout = document.getElementById('simLsReadout');
+    const simRsReadout = document.getElementById('simRsReadout');
+    const simBtnReadout = document.getElementById('simBtnReadout');
+    const simPacketLog = document.getElementById('simPacketLog');
+    let simSlot = 1;
+    let simProfName = 'Xbox/PC';
+
+    function logPacket(obj) {
+      simPacketLog.textContent = 'ws://pc:47821 → ' + JSON.stringify(obj);
+    }
+
+    document.querySelectorAll('[data-sim-slot]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        simSlot = Number(btn.dataset.simSlot) || 1;
+        document.querySelectorAll('[data-sim-slot]').forEach(b => b.classList.toggle('active', b === btn));
+        simSlotHud.textContent = 'P' + simSlot + ' ⇄';
+        simSlotHud.classList.toggle('p1', simSlot === 1);
+        simSlotHud.classList.toggle('p2', simSlot === 2);
+        mirrorHeader.textContent = 'WINDOWS XINPUT #' + simSlot + ' STREAM';
+        simMetaReadout.textContent = 'P' + simSlot + ' · ' + simProfName;
+        logPacket({ type: 'slot_assigned', player: simSlot });
+      });
+    });
+
+    const FACE_MAP = {
+      pc: { label: 'Xbox/PC', y: 'Y', x: 'X', b: 'B', a: 'A' },
+      ps1: { label: 'PS1', y: '△', x: '□', b: '○', a: '×' },
+      nin: { label: 'Nintendo', y: 'X', x: 'Y', b: 'A', a: 'B' }
+    };
+    document.querySelectorAll('[data-sim-prof]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.simProf;
+        document.querySelectorAll('[data-sim-prof]').forEach(b => b.classList.toggle('active', b === btn));
+        const cfg = FACE_MAP[key] || FACE_MAP.pc;
+        simProfName = cfg.label;
+        document.querySelectorAll('[data-face-key]').forEach(fb => { fb.textContent = cfg[fb.dataset.faceKey]; });
+        simMetaReadout.textContent = 'P' + simSlot + ' · ' + simProfName;
+        logPacket({ type: 'profile', player: simSlot, profile: key });
+      });
+    });
+
+    const SIM_THEMES = {
+      duck: { top: '#142442', bot: '#081020', accent: '#ffd653' },
+      ps: { top: '#0e1836', bot: '#060a16', accent: '#4da3ff' },
+      xbox: { top: '#10261d', bot: '#07100c', accent: '#5ce08e' },
+      cyber: { top: '#20103e', bot: '#0a0616', accent: '#4bf0ff' }
+    };
+    document.querySelectorAll('[data-sim-theme]').forEach(dot => {
+      dot.addEventListener('click', () => {
+        document.querySelectorAll('[data-sim-theme]').forEach(d => d.classList.toggle('active', d === dot));
+        const t = SIM_THEMES[dot.dataset.simTheme] || SIM_THEMES.duck;
+        phoneStage.style.setProperty('--sim-top', t.top);
+        phoneStage.style.setProperty('--sim-bot', t.bot);
+        phoneStage.style.setProperty('--sim-accent', t.accent);
+      });
+    });
+
+    document.querySelectorAll('[data-sim-btn]').forEach(btn => {
+      const name = btn.dataset.simBtn;
+      const down = e => {
+        e.preventDefault();
+        btn.classList.add('pressed');
+        simBtnReadout.textContent = 'P' + simSlot + ' ' + name;
+        logPacket({ type: 'button', player: simSlot, control: name, down: true });
+      };
+      const up = () => {
+        if (!btn.classList.contains('pressed')) return;
+        btn.classList.remove('pressed');
+        simBtnReadout.textContent = 'Idle';
+        logPacket({ type: 'button', player: simSlot, control: name, down: false });
+      };
+      btn.addEventListener('pointerdown', down);
+      btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointercancel', up);
+      btn.addEventListener('pointerleave', up);
+    });
+
+    function wireSimStick(wellId, knobId, readoutEl, stickName) {
+      const well = document.getElementById(wellId);
+      const knob = document.getElementById(knobId);
+      let activeId = null;
+
+      function move(clientX, clientY) {
+        const r = well.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        const maxDist = r.width * 0.34;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxDist) {
+          dx = (dx / dist) * maxDist;
+          dy = (dy / dist) * maxDist;
+        }
+        knob.style.transform = `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${dy.toFixed(1)}px))`;
+        const nx = (dx / maxDist).toFixed(2);
+        const ny = (-dy / maxDist).toFixed(2);
+        readoutEl.textContent = `(${nx}, ${ny})`;
+        logPacket({ type: 'stick', player: simSlot, stick: stickName, x: Number(nx), y: Number(ny) });
+      }
+      function reset() {
+        activeId = null;
+        knob.style.transform = 'translate(-50%, -50%)';
+        readoutEl.textContent = '(0.00, 0.00)';
+      }
+      well.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        activeId = e.pointerId;
+        try { well.setPointerCapture(e.pointerId); } catch (_) {}
+        move(e.clientX, e.clientY);
+      });
+      well.addEventListener('pointermove', e => {
+        if (activeId === e.pointerId) move(e.clientX, e.clientY);
+      });
+      well.addEventListener('pointerup', e => { if (activeId === e.pointerId) reset(); });
+      well.addEventListener('pointercancel', e => { if (activeId === e.pointerId) reset(); });
+    }
+    wireSimStick('simLeftStick', 'simLeftKnob', simLsReadout, 'left');
+    wireSimStick('simRightStick', 'simRightKnob', simRsReadout, 'right');
+
+    document.getElementById('simRumbleBtn').addEventListener('click', () => {
+      phoneStage.classList.remove('rumbling');
+      void phoneStage.offsetWidth;
+      phoneStage.classList.add('rumbling');
+      logPacket({ type: 'rumble', player: simSlot, large: 220, small: 140 });
+    });
+
+    // PC Host Tab Micro-Interactions
+    let hostSwapped = false;
+    document.getElementById('hostSwapBtn').addEventListener('click', () => {
+      hostSwapped = !hostSwapped;
+      document.getElementById('hostP1Label').textContent = hostSwapped ? '● Safari / Phone 2 (Wi-Fi)' : '● Android App (Wi-Fi)';
+      document.getElementById('hostP2Label').textContent = hostSwapped ? '● Android App (Wi-Fi)' : '● Safari / Phone 2 (Wi-Fi)';
+    });
+    const hostPinBtn = document.getElementById('hostPinBtn');
+    hostPinBtn.addEventListener('click', () => {
+      const orig = '482 917';
+      hostPinBtn.textContent = 'COPIED';
+      setTimeout(() => { hostPinBtn.textContent = orig; }, 1100);
+    });
+
+    // 5. Bento Stick Curve & Gate Canvas Lab
+    const dzRange = document.getElementById('dzRange');
+    const dzLabel = document.getElementById('dzLabel');
+
+    function evalCurve(norm, kind) {
+      if (kind === 'smooth') return norm * norm;
+      if (kind === 'aggressive') return Math.sqrt(norm);
+      if (kind === 'scurve') return norm * norm * (3 - 2 * norm);
+      return norm;
+    }
+
+    function drawCurveCanvas() {
+      const canvas = document.getElementById('curveCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const isLight = html.getAttribute('data-theme') === 'light';
+      ctx.clearRect(0, 0, w, h);
+
+      // Left side: Gate Preview
+      const gx = 82, gy = h / 2, gr = 56;
+      ctx.strokeStyle = isLight ? 'rgba(18,42,88,0.18)' : 'rgba(179,208,253,0.22)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (activeGate === 'octagon') {
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI / 4) + (Math.PI / 8);
+          const px = gx + Math.cos(a) * gr;
+          const py = gy + Math.sin(a) * gr;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+      } else {
+        ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+      }
+      ctx.stroke();
+
+      // Deadzone inner circle
+      ctx.fillStyle = isLight ? 'rgba(217,138,8,0.16)' : 'rgba(255,214,83,0.14)';
+      ctx.beginPath();
+      ctx.arc(gx, gy, gr * Math.max(0.06, activeDeadzone * 2.2), 0, Math.PI * 2);
+      ctx.fill();
+
+      // Plot box on right
+      const px0 = 175, py0 = 20, pw = w - px0 - 20, ph = h - 40;
+      ctx.strokeStyle = isLight ? 'rgba(18,42,88,0.12)' : 'rgba(179,208,253,0.14)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px0, py0, pw, ph);
+
+      // Deadzone band
+      ctx.fillStyle = isLight ? 'rgba(217,138,8,0.12)' : 'rgba(255,214,83,0.12)';
+      ctx.fillRect(px0, py0, pw * activeDeadzone, ph);
+
+      // Diagonal linear guide
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = isLight ? 'rgba(18,42,88,0.2)' : 'rgba(179,208,253,0.2)';
+      ctx.beginPath();
+      ctx.moveTo(px0, py0 + ph);
+      ctx.lineTo(px0 + pw, py0);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Active curve
+      ctx.strokeStyle = isLight ? '#2455c5' : '#60ceff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i <= 60; i++) {
+        const rx = i / 60;
+        let ry = 0;
+        if (rx > activeDeadzone) {
+          const norm = Math.min(1, (rx - activeDeadzone) / Math.max(0.05, 1 - activeDeadzone));
+          ry = evalCurve(norm, activeCurve);
+        }
+        const x = px0 + rx * pw;
+        const y = py0 + ph - ry * ph;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    document.querySelectorAll('#curvePicker .mini-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeCurve = btn.dataset.curve;
+        document.querySelectorAll('#curvePicker .mini-pill').forEach(b => b.classList.toggle('active', b === btn));
+        drawCurveCanvas();
+      });
+    });
+    document.querySelectorAll('[data-gate]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeGate = btn.dataset.gate;
+        document.querySelectorAll('[data-gate]').forEach(b => b.classList.toggle('active', b === btn));
+        drawCurveCanvas();
+      });
+    });
+    dzRange.addEventListener('input', () => {
+      activeDeadzone = Number(dzRange.value) / 100;
+      dzLabel.textContent = dzRange.value + '%';
+      drawCurveCanvas();
+    });
+    drawCurveCanvas();
+
+    // 6. Bento 2P Swap + Placement Preset Visualizer
+    let bentoSwapped = false;
+    document.getElementById('bentoSwapBtn').addEventListener('click', () => {
+      bentoSwapped = !bentoSwapped;
+      document.getElementById('bentoP1').textContent = bentoSwapped ? 'P1 · Phone B' : 'P1 · Phone A';
+      document.getElementById('bentoP2').textContent = bentoSwapped ? 'P2 · Phone A' : 'P2 · Phone B';
+    });
+
+    const MINI_PRESETS = {
+      standard: { l2: [12, 18], r2: [88, 18], ls: [18, 55], dp: [36, 72], rs: [64, 72], abxy: [82, 55] },
+      fps: { l2: [11, 20], r2: [89, 20], ls: [16, 56], dp: [34, 78], rs: [68, 56], abxy: [86, 48] },
+      racing: { l2: [16, 22], r2: [84, 22], ls: [22, 62], dp: [38, 80], rs: [62, 80], abxy: [80, 62] },
+      fighting: { l2: [24, 18], r2: [88, 62], ls: [34, 78], dp: [18, 55], rs: [64, 78], abxy: [72, 54] }
+    };
+    function applyMiniPreset(name) {
+      const pos = MINI_PRESETS[name] || MINI_PRESETS.standard;
+      Object.entries(pos).forEach(([k, [x, y]]) => {
+        const el = document.querySelector(`[data-node="${k}"]`);
+        if (el) { el.style.left = x + '%'; el.style.top = y + '%'; }
+      });
+    }
+    document.querySelectorAll('#presetPicker .mini-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#presetPicker .mini-pill').forEach(b => b.classList.toggle('active', b === btn));
+        applyMiniPreset(btn.dataset.preset);
+      });
+    });
+    applyMiniPreset('standard');
+
+    // 7. Workflow Platform Tabs
+    document.querySelectorAll('[data-wf]').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const id = tab.dataset.wf;
+        document.querySelectorAll('[data-wf]').forEach(t => t.classList.toggle('active', t === tab));
+        document.querySelectorAll('[data-wf-pane]').forEach(p => p.classList.toggle('active', p.dataset.wfPane === id));
+      });
+    });
+  </script>
 </body>
 </html>
