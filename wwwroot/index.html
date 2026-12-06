@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#0b1220">
   <meta name="description" content="DuckyPad — a real virtual gamepad controlled from your phone.">
   <title>DuckyPad — Touch Gamepad</title>
-  <link rel="icon" type="image/svg+xml" href="/app-icon.svg?v=4">
-  <link rel="icon" type="image/png" sizes="180x180" href="/apple-touch-icon.png?v=4">
-  <link rel="shortcut icon" href="/apple-touch-icon.png?v=4">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=4">
-  <link rel="manifest" href="/site.webmanifest?v=4">
+  <link rel="icon" type="image/svg+xml" href="/app-icon.svg?v=5">
+  <link rel="icon" type="image/png" sizes="180x180" href="/apple-touch-icon.png?v=5">
+  <link rel="shortcut icon" href="/apple-touch-icon.png?v=5">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=5">
+  <link rel="manifest" href="/site.webmanifest?v=5">
   <meta name="application-name" content="DuckyPad">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,6 +33,7 @@
       --line: rgba(193, 211, 242, .16);
       --shadow: 0 16px 42px rgba(0, 0, 0, .28);
       --hit: 54px;
+      --pad-opacity: 0.96;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html { min-height: 100%; background: var(--bg); }
@@ -45,29 +46,37 @@
         var(--bg);
       overscroll-behavior: none;
     }
-    button, input { font: inherit; color: inherit; }
+    button, input, select { font: inherit; color: inherit; }
     button { touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
-    button:focus-visible, input:focus-visible {
-      outline: 3px solid var(--yellow); outline-offset: 3px;
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid var(--yellow); outline-offset: 2px;
     }
-    .shell { width: min(1020px, 100%); margin: 0 auto; padding: 14px 16px max(18px, env(safe-area-inset-bottom)); }
-    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+    .shell { width: min(1120px, 100%); margin: 0 auto; padding: 12px 14px max(16px, env(safe-area-inset-bottom)); }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
     .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .brand img { width: 45px; height: 45px; filter: drop-shadow(0 6px 12px rgba(255, 190, 56, .18)); }
-    .brand-name { font-size: 20px; line-height: 1.1; font-weight: 900; letter-spacing: -.7px; }
-    .brand-tag { color: var(--muted); font-size: 10px; margin-top: 4px; letter-spacing: .12em; text-transform: uppercase; font-weight: 800; }
-    .live-pill { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: rgba(20, 30, 50, .82); border-radius: 999px; padding: 9px 12px; font-size: 11px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+    .brand img { width: 42px; height: 42px; filter: drop-shadow(0 6px 12px rgba(255, 190, 56, .18)); }
+    .brand-name { font-size: 19px; line-height: 1.1; font-weight: 900; letter-spacing: -.7px; }
+    .brand-tag { color: var(--muted); font-size: 10px; margin-top: 3px; letter-spacing: .12em; text-transform: uppercase; font-weight: 800; }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .live-pill { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: rgba(20, 30, 50, .82); border-radius: 999px; padding: 8px 12px; font-size: 11px; font-weight: 800; color: var(--muted); white-space: nowrap; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: #7d8ba4; box-shadow: 0 0 0 4px rgba(125,139,164,.12); }
     .rtt-sep { opacity: .4; }
     .rtt { color: #d7e1f2; font-variant-numeric: tabular-nums; }
     .live-pill.connected { color: var(--green); border-color: rgba(121,229,168,.3); }
     .live-pill.connected .dot { background: var(--green); box-shadow: 0 0 0 4px rgba(121,229,168,.13); }
+    .pill-btn {
+      border: 1px solid var(--line); background: rgba(25, 39, 64, .92); color: var(--ink);
+      border-radius: 999px; padding: 8px 13px; font-size: 11px; font-weight: 850;
+      display: none; align-items: center; gap: 5px;
+    }
+    .pill-btn.visible { display: inline-flex; }
+    .pill-btn.active { background: var(--yellow); color: #20283a; border-color: var(--yellow); }
     .panel { border: 1px solid var(--line); background: linear-gradient(145deg, rgba(25, 39, 64, .97), rgba(16, 26, 44, .97)); border-radius: 22px; box-shadow: var(--shadow); }
-    .pair-screen { max-width: 510px; margin: 6vh auto 0; padding: 29px; }
+    .pair-screen { max-width: 520px; margin: 5vh auto 0; padding: 28px; }
     .eyebrow { color: var(--yellow); font-size: 10px; font-weight: 900; letter-spacing: .17em; text-transform: uppercase; }
     h1 { margin: 11px 0 9px; font-size: clamp(28px, 6vw, 38px); line-height: 1.08; letter-spacing: -1.3px; }
     .sub { margin: 0; color: var(--muted); line-height: 1.6; font-size: 14px; }
-    .pair-form { display: flex; gap: 10px; margin-top: 24px; }
+    .pair-form { display: flex; gap: 10px; margin-top: 22px; }
     .pair-form input {
       width: 100%; min-width: 0; min-height: 54px; text-align: center; letter-spacing: .22em;
       font-size: 22px; font-weight: 900; color: var(--ink); background: #0d1729;
@@ -81,44 +90,53 @@
     }
     .primary:active { transform: translateY(1px); }
     .error { min-height: 20px; margin-top: 10px; color: var(--red); font-size: 12px; }
-    .pair-note { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 15px; color: var(--muted); font-size: 11px; line-height: 1.65; }
+    .pair-note { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; color: var(--muted); font-size: 11px; line-height: 1.65; }
     .controller { display: none; }
     .controller.visible { display: block; }
-    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 11px; }
-    .toolbar-label { color: var(--muted); font-size: 10px; font-weight: 900; letter-spacing: .13em; text-transform: uppercase; margin-bottom: 6px; }
-    .control-group { display: flex; flex-direction: column; gap: 0; }
-    .segmented { display: inline-flex; align-items: center; gap: 4px; padding: 4px; background: rgba(7,14,26,.78); border: 1px solid var(--line); border-radius: 13px; }
+    .toolbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
+    .toolbar-label { color: var(--muted); font-size: 10px; font-weight: 900; letter-spacing: .13em; text-transform: uppercase; margin-bottom: 5px; }
+    .control-group { display: flex; flex-direction: column; }
+    .segmented { display: inline-flex; align-items: center; gap: 4px; padding: 3px; background: rgba(7,14,26,.78); border: 1px solid var(--line); border-radius: 12px; flex-wrap: wrap; }
     .segmented button {
-      border: 0; background: transparent; color: var(--muted); min-height: 39px;
-      padding: 0 13px; border-radius: 9px; font-size: 11px; font-weight: 850;
+      border: 0; background: transparent; color: var(--muted); min-height: 36px;
+      padding: 0 11px; border-radius: 9px; font-size: 11px; font-weight: 850;
     }
     .segmented button.active { background: var(--yellow); color: #222a3a; }
     .hintbar {
       display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 11px;
-      padding: 10px 13px; margin-bottom: 12px; border: 1px solid var(--line);
+      padding: 9px 13px; margin-bottom: 10px; border: 1px solid var(--line);
       border-radius: 12px; background: rgba(20, 30, 50, .58); line-height: 1.45;
     }
     .hintbar::before { content: "●"; color: var(--green); font-size: 9px; }
-    .deck { padding: 15px; user-select: none; -webkit-user-select: none; touch-action: none; }
-    .shoulders { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .hintbar.hidden { display: none; }
+
+    /* Standard Responsive Deck */
+    .deck { padding: 14px; user-select: none; -webkit-user-select: none; touch-action: none; opacity: var(--pad-opacity); transition: opacity .15s; }
+    .deck.hidden { display: none; }
+    .shoulders { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
     .shoulder-side { display: flex; gap: 9px; }
     .shoulder-side.right { justify-content: flex-end; }
     .shoulder {
-      flex: 1; min-height: var(--hit); max-width: 160px; border: 1px solid var(--line);
+      position: relative; overflow: hidden;
+      flex: 1; min-height: var(--hit); max-width: 165px; border: 1px solid var(--line);
       border-radius: 13px; background: linear-gradient(180deg, #2a3f61, #1a2a45);
       color: #f1f5ff; font-size: 13px; font-weight: 950; box-shadow: 0 4px 0 #0b1527;
     }
     .shoulder small { display: block; margin-top: 2px; color: #b0bfd8; font-size: 8px; font-weight: 800; letter-spacing: .07em; }
+    .trigger-fill {
+      position: absolute; left: 0; bottom: 0; width: 100%; height: 0%;
+      background: rgba(255, 214, 83, .28); pointer-events: none;
+    }
     .play-area { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: stretch; }
-    .side { min-width: 0; padding: 13px 10px; border-radius: 17px; background: rgba(7,15,29,.39); border: 1px solid rgba(190,209,242,.08); }
-    .side-title { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 9px; font-weight: 900; letter-spacing: .13em; margin: 0 3px 11px; }
-    .stick-zone { display: grid; place-items: center; padding: 3px 0 12px; }
+    .side { min-width: 0; padding: 12px 10px; border-radius: 17px; background: rgba(7,15,29,.39); border: 1px solid rgba(190,209,242,.08); }
+    .side-title { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 9px; font-weight: 900; letter-spacing: .13em; margin: 0 3px 10px; }
+    .stick-zone { display: grid; place-items: center; padding: 3px 0 10px; }
     .stick {
-      position: relative; width: min(39vw, 172px); height: min(39vw, 172px); max-width: 172px; max-height: 172px;
+      position: relative; width: min(38vw, 170px); height: min(38vw, 170px); max-width: 170px; max-height: 170px;
       border-radius: 50%; border: 1px solid rgba(178,201,238,.28);
       background: radial-gradient(circle at 50% 40%, #2a4267, #14243d 74%);
       box-shadow: inset 0 8px 20px rgba(0,0,0,.25), 0 8px 16px rgba(0,0,0,.17);
-      touch-action: none; position: relative;
+      touch-action: none;
     }
     .stick::before, .stick::after { content: ""; position: absolute; background: rgba(187,204,233,.19); pointer-events: none; }
     .stick::before { width: 1px; height: 78%; top: 11%; left: 50%; }
@@ -127,242 +145,174 @@
       position: absolute; width: 44%; height: 44%; top: 28%; left: 28%; border-radius: 50%;
       background: linear-gradient(145deg, #ffe991, #ffc449); border: 1px solid rgba(255,255,255,.6);
       box-shadow: 0 7px 16px rgba(0,0,0,.3), inset 0 2px 4px rgba(255,255,255,.48);
-      pointer-events: none; transition: none;
+      pointer-events: none;
     }
-    .stick-label { color: var(--soft); font-size: 9px; font-weight: 900; letter-spacing: .14em; margin-top: 8px; text-align: center; }
-    .dpad { width: 142px; height: 142px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 4px; }
+    .stick-label { color: var(--soft); font-size: 9px; font-weight: 900; letter-spacing: .14em; margin-top: 7px; text-align: center; }
+    .dpad { width: 142px; height: 142px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 4px; touch-action: none; }
     .dpad button {
       min-width: 0; border: 1px solid var(--line); border-radius: 11px;
       background: linear-gradient(145deg, #304a71, #1b2c49); color: #f6f8ff;
-      font-size: 21px; font-weight: 950; box-shadow: 0 3px 0 #0b1527;
+      font-size: 20px; font-weight: 950; box-shadow: 0 3px 0 #0b1527;
     }
-    .dpad .up { grid-area: 1 / 2; } .dpad .left { grid-area: 2 / 1; } .dpad .center { grid-area: 2 / 2; background: #18263f; color: #96a9c8; font-size: 8px; letter-spacing: .04em; } .dpad .right { grid-area: 2 / 3; } .dpad .down { grid-area: 3 / 2; }
-    .face-wrap { display: grid; place-items: center; padding: 6px 0 15px; }
-    .face-pad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 8px; width: min(100%, 222px); aspect-ratio: 1; }
+    .dpad button[aria-pressed="true"],
+    .face[aria-pressed="true"],
+    .shoulder[aria-pressed="true"],
+    .utility[aria-pressed="true"] {
+      filter: brightness(1.28); transform: translateY(2px); box-shadow: none; border-color: rgba(255,214,83,.75);
+    }
+    .dpad .up { grid-area: 1 / 2; } .dpad .left { grid-area: 2 / 1; } .dpad .center { grid-area: 2 / 2; background: #18263f; color: #96a9c8; font-size: 8px; letter-spacing: .04em; pointer-events: none; } .dpad .right { grid-area: 2 / 3; } .dpad .down { grid-area: 3 / 2; }
+    .face-wrap { display: grid; place-items: center; padding: 6px 0 12px; }
+    .face-pad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 8px; width: min(100%, 214px); aspect-ratio: 1; }
     .face {
-      border: 1px solid rgba(255,255,255,.2); border-radius: 50%; width: 100%; aspect-ratio: 1;
+      border: 1px solid rgba(255,255,255,.22); border-radius: 50%; width: 100%; aspect-ratio: 1;
       align-self: center; justify-self: center; color: #fff; font-weight: 950;
-      font-size: clamp(18px, 5vw, 25px); box-shadow: 0 4px 0 #0b1527, inset 0 2px 4px rgba(255,255,255,.08);
+      font-size: clamp(18px, 5vw, 24px); box-shadow: 0 4px 0 #0b1527, inset 0 2px 4px rgba(255,255,255,.08);
     }
     .face.a { grid-area: 3 / 2; background: linear-gradient(145deg, #6bc69a, #31815f); }
     .face.b { grid-area: 2 / 3; background: linear-gradient(145deg, #e17c81, #a84352); }
     .face.x { grid-area: 2 / 1; background: linear-gradient(145deg, #75a8ed, #4169ad); }
     .face.y { grid-area: 1 / 2; background: linear-gradient(145deg, #edce76, #b48a36); color: #22283a; }
-    .face:active, .shoulder:active, .dpad button:active, .utility:active { filter: brightness(1.2); transform: translateY(2px); box-shadow: none; }
     .face-caption { text-align: center; color: var(--soft); font-size: 9px; font-weight: 900; letter-spacing: .13em; margin-top: 4px; }
     .right-stick-block { padding: 2px 0 8px; }
     .right-stick-block .stick { width: min(31vw, 128px); height: min(31vw, 128px); max-width: 128px; max-height: 128px; }
-    .utilities { display: flex; gap: 12px; justify-content: center; margin: 13px 0 2px; }
+    .utilities { display: flex; gap: 10px; justify-content: center; margin: 11px 0 2px; flex-wrap: wrap; }
     .utility {
-      min-width: 102px; min-height: 43px; border: 1px solid var(--line); border-radius: 999px;
+      min-width: 96px; min-height: 41px; border: 1px solid var(--line); border-radius: 999px;
       background: linear-gradient(180deg, #2b4165, #1a2b48); color: #f0f4ff;
-      padding: 9px 14px; font-size: 10px; font-weight: 900; box-shadow: 0 4px 0 #0b1527;
+      padding: 8px 13px; font-size: 10px; font-weight: 900; box-shadow: 0 4px 0 #0b1527;
     }
     .utility span { color: #b0bfd8; margin-left: 4px; font-size: 8px; }
-    .footer { text-align: center; color: #8599b9; font-size: 10px; line-height: 1.6; margin: 13px 8px 0; }
+    .footer { text-align: center; color: #8599b9; font-size: 10px; line-height: 1.6; margin: 11px 8px 0; }
     [data-control] { touch-action: none; }
     .deck.retro .right-stick-block { display: none; }
     .deck.retro .dpad { width: min(42vw, 186px); height: min(42vw, 186px); }
-    .deck.retro .face-pad { width: min(45vw, 236px); }
-    .deck.retro .face { font-size: clamp(21px, 6vw, 29px); }
-    /* iPad and other large touch screens: landscape, edge-anchored controls. */
+    .deck.retro .face-pad { width: min(45vw, 232px); }
+    .deck.retro .face { font-size: clamp(21px, 6vw, 28px); }
+
+    /* Custom Free-Placement Stage */
+    .custom-wrap { display: none; flex-direction: column; gap: 8px; }
+    .custom-wrap.visible { display: flex; }
+    .editor-bar {
+      display: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; border: 1px solid rgba(255,214,83,.42); border-radius: 14px;
+      background: rgba(16, 28, 48, .96); font-size: 11px;
+    }
+    .editor-bar.visible { display: flex; }
+    .editor-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .mini-btn {
+      border: 1px solid var(--line); background: #223453; color: var(--ink);
+      border-radius: 9px; padding: 6px 10px; font-size: 11px; font-weight: 800;
+    }
+    .mini-btn.active { background: var(--yellow); color: #20283a; border-color: var(--yellow); }
+    .mini-btn.warn { border-color: rgba(255,155,155,.4); color: var(--red); }
+    .custom-stage {
+      position: relative; width: 100%; height: clamp(390px, 68svh, 660px);
+      overflow: hidden; border-radius: 20px; border: 1px solid var(--line);
+      background: linear-gradient(145deg, rgba(22, 35, 58, .96), rgba(12, 21, 37, .96));
+      box-shadow: var(--shadow); touch-action: none; user-select: none; -webkit-user-select: none;
+      opacity: var(--pad-opacity);
+    }
+    .custom-stage.grid-on {
+      background-image:
+        linear-gradient(to right, rgba(170,185,211,.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(170,185,211,.08) 1px, transparent 1px),
+        linear-gradient(145deg, rgba(22, 35, 58, .96), rgba(12, 21, 37, .96));
+      background-size: 5% 5%, 5% 5%, 100% 100%;
+    }
+    .stage-item {
+      position: absolute; transform: translate(-50%, -50%) scale(var(--item-scale, 1));
+      transform-origin: center center; touch-action: none;
+    }
+    .stage-item.hidden-control { display: none; }
+    .custom-stage.editing .stage-item.hidden-control { display: block; opacity: 0.28; filter: grayscale(0.8); }
+    .custom-stage.editing .stage-item {
+      cursor: grab; outline: 1px dashed rgba(170,185,211,.35); outline-offset: 6px; border-radius: 14px;
+    }
+    .custom-stage.editing .stage-item.selected {
+      outline: 2px dashed var(--yellow); outline-offset: 7px; z-index: 20;
+    }
+    .custom-stage.editing .stage-item > * { pointer-events: none; }
+    .stage-badge {
+      display: none; position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
+      background: var(--yellow); color: #1b2232; font-size: 9px; font-weight: 900;
+      padding: 2px 7px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+    }
+    .custom-stage.editing .stage-item.selected .stage-badge { display: block; }
+    .stage-item .shoulder { width: 112px; min-height: 46px; }
+    .stage-item .stick { width: 136px; height: 136px; max-width: none; max-height: none; }
+    .stage-item .dpad { width: 138px; height: 138px; }
+    .stage-item .face-pad { width: 178px; gap: 7px; }
+    .stage-item .utility { min-width: 86px; min-height: 38px; }
+
+    /* Specs Modal Sheet */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(5, 10, 18, .76); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 50;
+    }
+    .modal-backdrop.visible { display: flex; }
+    .modal {
+      width: min(640px, 100%); max-height: min(88svh, 760px); overflow-y: auto;
+      padding: 20px; border-radius: 20px; border: 1px solid var(--line);
+      background: linear-gradient(155deg, #172641, #0f1a2d); box-shadow: 0 24px 60px rgba(0,0,0,.55);
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .modal-head h2 { margin: 0; font-size: 18px; letter-spacing: -.4px; }
+    .spec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+    .spec-card {
+      padding: 13px; border-radius: 14px; border: 1px solid var(--line);
+      background: rgba(10, 18, 33, .62); display: flex; flex-direction: column; gap: 10px;
+    }
+    .spec-card h3 { margin: 0; font-size: 12px; color: var(--yellow); letter-spacing: .1em; text-transform: uppercase; }
+    .spec-row { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+    .spec-row-inline { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; }
+    .spec-row label, .spec-row-inline label { color: var(--muted); font-weight: 700; display: flex; justify-content: space-between; }
+    .spec-row input[type="range"] { width: 100%; accent-color: var(--yellow); }
+    .spec-row select {
+      background: #14223a; border: 1px solid var(--line); border-radius: 9px; padding: 6px 9px; font-size: 12px;
+    }
+    .spec-row-inline input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--yellow); }
+
     @media (min-width: 700px) and (orientation: landscape) {
-      .shell { width: 100%; max-width: 1500px; padding: max(8px, env(safe-area-inset-top)) clamp(18px, 3vw, 48px) max(8px, env(safe-area-inset-bottom)); }
-      .topbar { margin-bottom: 7px; }
-      .brand img { width: 37px; height: 37px; }
-      .brand-name { font-size: 17px; }
-      .brand-tag { font-size: 8px; margin-top: 2px; }
-      .toolbar { justify-content: center; gap: clamp(20px, 5vw, 72px); margin: 0 0 7px; }
-      .toolbar-label { font-size: 9px; margin-bottom: 3px; }
-      .segmented button { min-height: 34px; padding: 0 14px; }
-      .hintbar { max-width: 780px; margin: 0 auto 8px; padding: 7px 12px; font-size: 10px; }
-      .deck.ipad-layout { min-height: calc(100svh - 165px); padding: 12px clamp(14px, 2vw, 28px); display: flex; flex-direction: column; gap: 8px; }
-      .deck.ipad-layout .shoulders { flex: 0 0 auto; gap: 22%; padding: 0 3%; margin-bottom: 0; }
-      .deck.ipad-layout .shoulder-side { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 350px; }
-      .deck.ipad-layout .shoulder { max-width: none; min-height: clamp(42px, 7vh, 60px); font-size: 14px; }
-      .deck.ipad-layout .play-area { flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(18px, 3vw, 48px); }
-      .deck.ipad-layout .side { display: grid; min-height: 0; padding: 10px clamp(10px, 1.8vw, 24px); align-content: center; }
+      .shell { width: 100%; max-width: 1500px; padding: max(6px, env(safe-area-inset-top)) clamp(14px, 2.5vw, 36px) max(8px, env(safe-area-inset-bottom)); }
+      .topbar { margin-bottom: 6px; }
+      .brand img { width: 32px; height: 32px; }
+      .brand-name { font-size: 16px; }
+      .brand-tag { font-size: 8px; margin-top: 1px; }
+      .toolbar { justify-content: center; gap: clamp(12px, 3vw, 36px); margin: 0 0 6px; }
+      .toolbar-label { font-size: 8px; margin-bottom: 2px; }
+      .segmented button { min-height: 30px; padding: 0 10px; font-size: 10px; }
+      .hintbar { max-width: 820px; margin: 0 auto 6px; padding: 5px 11px; font-size: 10px; }
+      .deck.ipad-layout { min-height: calc(100svh - 150px); padding: 10px clamp(12px, 2vw, 24px); display: flex; flex-direction: column; gap: 6px; }
+      .deck.ipad-layout .shoulders { flex: 0 0 auto; gap: 20%; padding: 0 2%; margin-bottom: 0; }
+      .deck.ipad-layout .shoulder-side { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; max-width: 340px; }
+      .deck.ipad-layout .shoulder { max-width: none; min-height: clamp(36px, 6vh, 54px); font-size: 13px; }
+      .deck.ipad-layout .play-area { flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(16px, 2.5vw, 40px); }
+      .deck.ipad-layout .side { display: grid; min-height: 0; padding: 8px clamp(10px, 1.5vw, 20px); align-content: center; }
       .deck.ipad-layout .side:first-child { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "heading heading" "dtitle stick" "dpad stick"; align-items: center; }
       .deck.ipad-layout .side:first-child > .side-title:first-child { grid-area: heading; }
       .deck.ipad-layout .side:first-child > .side-title:nth-child(3) { grid-area: dtitle; align-self: end; }
       .deck.ipad-layout .side:first-child > .stick-zone { grid-area: stick; align-self: center; }
-      .deck.ipad-layout .side:first-child > .dpad { grid-area: dpad; align-self: start; width: clamp(150px, 20vh, 214px); height: clamp(150px, 20vh, 214px); }
+      .deck.ipad-layout .side:first-child > .dpad { grid-area: dpad; align-self: center; width: clamp(120px, 18vh, 184px); height: clamp(120px, 18vh, 184px); }
       .deck.ipad-layout .side:last-child { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "heading heading" "stick face" "utilities utilities"; align-items: center; }
       .deck.ipad-layout .side:last-child > .side-title:first-child { grid-area: heading; }
       .deck.ipad-layout .side:last-child > .face-wrap { grid-area: face; padding: 0; }
       .deck.ipad-layout .side:last-child > .right-stick-block { grid-area: stick; padding: 0; }
-      .deck.ipad-layout .side:last-child > .utilities { grid-area: utilities; margin: 3px 0 0; }
-      .deck.ipad-layout .stick { width: clamp(148px, 20vh, 214px); height: clamp(148px, 20vh, 214px); }
-      .deck.ipad-layout .right-stick-block .stick { width: clamp(122px, 16vh, 178px); height: clamp(122px, 16vh, 178px); }
-      .deck.ipad-layout .face-pad { width: clamp(170px, 22vh, 232px); gap: 9px; }
-      .deck.ipad-layout .face { font-size: clamp(22px, 3vh, 29px); }
-      .deck.ipad-layout .stick-label { font-size: 10px; }
-      .deck.ipad-layout .dpad button { border-radius: 13px; font-size: 24px; }
-      .deck.ipad-layout .utility { min-width: 112px; min-height: 42px; }
-      .deck.ipad-layout > .utilities { flex: 0 0 auto; margin: 0; }
-      .footer { margin-top: 6px; font-size: 9px; }
-    }
-    @media (min-width: 700px) and (orientation: landscape) and (max-height: 650px) {
-      .deck.ipad-layout { min-height: calc(100svh - 142px); padding-top: 7px; padding-bottom: 7px; gap: 5px; }
-      .deck.ipad-layout .shoulder { min-height: 36px; }
-      .deck.ipad-layout .stick { width: clamp(120px, 18vh, 164px); height: clamp(120px, 18vh, 164px); }
-      .deck.ipad-layout .right-stick-block .stick { width: clamp(100px, 14vh, 140px); height: clamp(100px, 14vh, 140px); }
-      .deck.ipad-layout .dpad { width: clamp(120px, 18vh, 164px); height: clamp(120px, 18vh, 164px); }
-      .deck.ipad-layout .face-pad { width: clamp(140px, 19vh, 178px); }
-    }
-    @media (max-width: 560px) {
-      .shell { padding: 11px 10px max(16px, env(safe-area-inset-bottom)); }
-      .brand img { width: 40px; height: 40px; }
-      .brand-name { font-size: 18px; }
-      .live-pill { padding: 8px 10px; font-size: 10px; }
-      .deck { padding: 9px; }
-      .side { padding: 10px 6px; }
-      .dpad { width: min(34vw, 135px); height: min(34vw, 135px); }
-      .face-pad { gap: 5px; }
-      .shoulder { min-height: 48px; }
-      .segmented button { padding: 0 10px; }
-      .toolbar { align-items: flex-start; }
-      .toolbar .control-group:last-child { margin-left: auto; }
-    }
-    @media (max-width: 380px) {
-      .pair-screen { padding: 22px 17px; }
-      .pair-form { gap: 7px; }
-      .pair-form button { padding: 0 14px; }
-      .play-area { gap: 6px; }
-      .dpad { width: 104px; height: 104px; gap: 3px; }
-      .dpad button { border-radius: 8px; font-size: 17px; }
-      .face-pad { gap: 4px; }
-      .shoulders { gap: 6px; }
-      .shoulder-side { gap: 5px; }
-      .utility { min-width: 88px; }
-    }
-    @media (orientation: landscape) and (max-height: 570px) {
-      .shell { padding-top: 7px; }
-      .topbar { margin-bottom: 7px; }
-      .brand img { width: 34px; height: 34px; }
-      .brand-name { font-size: 16px; }
-      .brand-tag { display: none; }
-      .toolbar { margin-bottom: 6px; }
-      .hintbar { padding: 6px 10px; margin-bottom: 7px; }
-      .deck { padding: 7px; }
-      .shoulders { margin-bottom: 6px; }
-      .shoulder { min-height: 38px; }
-      .side { padding: 7px; }
-      .stick { width: min(32vh, 142px); height: min(32vh, 142px); }
-      .dpad { width: min(32vh, 142px); height: min(32vh, 142px); }
-      .face-pad { width: min(38vh, 174px); }
-      .right-stick-block .stick { width: min(26vh, 110px); height: min(26vh, 110px); }
-      .footer { margin-top: 5px; }
-    }
-
-    /* Full-viewport tablet layout: all controls remain inside the visible iPad screen. */
-    @media (min-width: 700px) and (orientation: landscape) {
-      html, body { width: 100%; height: 100%; min-height: 100%; overflow: hidden; }
-      body { min-height: 100svh; }
-      .shell {
-        width: 100%; max-width: none; height: 100svh; min-height: 0;
-        padding: max(4px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
-                 max(4px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
-        display: flex; flex-direction: column; gap: 5px;
-      }
-      .topbar { flex: 0 0 auto; margin: 0; min-height: 34px; }
-      .brand img { width: 31px; height: 31px; }
-      .brand-name { font-size: 15px; }
-      .brand-tag { font-size: 8px; margin-top: 1px; }
-      .live-pill { padding: 6px 10px; font-size: 9px; }
-      .controller.visible { display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; gap: 5px; }
-      .toolbar { flex: 0 0 auto; justify-content: center; gap: clamp(12px, 3vw, 42px); margin: 0; }
-      .toolbar-label { font-size: 8px; margin-bottom: 2px; }
-      .segmented { padding: 2px; }
-      .segmented button { min-height: 29px; padding: 0 10px; font-size: 10px; }
-      .hintbar { flex: 0 0 auto; max-width: none; min-height: 23px; margin: 0; padding: 4px 10px; font-size: 9px; }
-      .deck.ipad-layout {
-        flex: 1 1 0; min-height: 0; height: auto; overflow: hidden;
-        padding: 7px clamp(9px, 1.4vw, 18px);
-        display: flex; flex-direction: column; gap: 6px;
-      }
-      .deck.ipad-layout .shoulders {
-        flex: 0 0 auto; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr);
-        gap: clamp(18px, 18vw, 260px); margin: 0; padding: 0 1%;
-      }
-      .deck.ipad-layout .shoulder-side {
-        display: grid; grid-template-columns: repeat(2, minmax(0,1fr));
-        gap: 8px; width: 100%; max-width: 340px;
-      }
-      .deck.ipad-layout .shoulder-side.right { justify-self: end; }
-      .deck.ipad-layout .shoulder { max-width: none; min-height: clamp(34px, 5.5vh, 52px); font-size: 12px; }
-      .deck.ipad-layout .play-area {
-        flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px;
-      }
-      .deck.ipad-layout .side {
-        display: grid; min-width: 0; min-height: 0; overflow: hidden;
-        padding: 8px clamp(8px, 1.2vw, 16px); align-content: stretch;
-      }
-      .deck.ipad-layout .side:first-child {
-        grid-template-columns: minmax(0,1fr) minmax(0,1fr);
-        grid-template-rows: auto auto minmax(0,1fr);
-        grid-template-areas: "heading heading" "dtitle stick" "dpad stick";
-        align-items: center; gap: 4px;
-      }
-      .deck.ipad-layout .side:first-child > .side-title:first-child { grid-area: heading; }
-      .deck.ipad-layout .side:first-child > .side-title:nth-child(3) {
-        grid-area: dtitle; align-self: end; margin: 0;
-      }
-      .deck.ipad-layout .side:first-child > .stick-zone {
-        grid-area: stick; min-height: 0; padding: 0; display: grid; place-items: center;
-      }
-      .deck.ipad-layout .side:first-child > .stick-zone > div { display: grid; justify-items: center; }
-      .deck.ipad-layout .side:first-child > .dpad {
-        grid-area: dpad; align-self: center; justify-self: center;
-        width: clamp(104px, 16vh, 154px); height: clamp(104px, 16vh, 154px);
-      }
-      .deck.ipad-layout .side:last-child {
-        grid-template-columns: minmax(0,1fr) minmax(0,1fr);
-        grid-template-rows: auto minmax(0,1fr) auto;
-        grid-template-areas: "heading heading" "stick face" "utilities utilities";
-        align-items: center; gap: 4px;
-      }
-      .deck.ipad-layout .side:last-child > .side-title:first-child { grid-area: heading; }
-      .deck.ipad-layout .side:last-child > .face-wrap {
-        grid-area: face; min-height: 0; padding: 0; display: grid; place-items: center;
-      }
-      .deck.ipad-layout .side:last-child > .right-stick-block {
-        grid-area: stick; min-height: 0; padding: 0; display: grid; place-items: center;
-      }
-      .deck.ipad-layout .right-stick-block .stick-zone { padding: 0; }
-      .deck.ipad-layout .right-stick-block .stick {
-        width: clamp(96px, 15vh, 146px); height: clamp(96px, 15vh, 146px);
-      }
-      .deck.ipad-layout .stick { width: clamp(116px, 19vh, 184px); height: clamp(116px, 19vh, 184px); }
-      .deck.ipad-layout .face-pad { width: clamp(124px, 20vh, 194px); gap: clamp(4px, 1vh, 8px); }
-      .deck.ipad-layout .face { font-size: clamp(18px, 2.8vh, 25px); }
-      .deck.ipad-layout .stick-label { margin-top: 3px; font-size: 8px; }
-      .deck.ipad-layout .dpad button { border-radius: 12px; font-size: clamp(19px, 2.8vh, 24px); }
-      .deck.ipad-layout .side:last-child > .utilities { grid-area: utilities; margin: 0; gap: 10px; }
-      .deck.ipad-layout .side:last-child > .utilities .utility { min-height: 32px; min-width: 82px; padding: 6px 10px; }
-      .deck.ipad-layout > .utilities { flex: 0 0 auto; margin: 0; justify-content: center; gap: 12px; }
-      .deck.ipad-layout > .utilities .utility {
-        min-height: clamp(30px, 4.6vh, 40px); min-width: clamp(90px, 12vw, 128px);
-        padding: 6px 12px;
-      }
+      .deck.ipad-layout .side:last-child > .utilities { grid-area: utilities; margin: 2px 0 0; }
+      .deck.ipad-layout .stick { width: clamp(124px, 19vh, 192px); height: clamp(124px, 19vh, 192px); }
+      .deck.ipad-layout .right-stick-block .stick { width: clamp(104px, 15vh, 156px); height: clamp(104px, 15vh, 156px); }
+      .deck.ipad-layout .face-pad { width: clamp(140px, 20vh, 206px); gap: 8px; }
+      .deck.ipad-layout .face { font-size: clamp(18px, 2.8vh, 26px); }
+      .deck.ipad-layout .utility { min-width: 100px; min-height: 36px; }
+      .custom-stage { height: calc(100svh - 165px); }
       .footer { display: none; }
     }
-    @media (min-width: 700px) and (orientation: landscape) and (max-height: 650px) {
-      .deck.ipad-layout .shoulder { min-height: 30px; }
-      .deck.ipad-layout .stick { width: clamp(100px, 17vh, 148px); height: clamp(100px, 17vh, 148px); }
-      .deck.ipad-layout .right-stick-block .stick { width: clamp(84px, 13vh, 124px); height: clamp(84px, 13vh, 124px); }
-      .deck.ipad-layout .dpad { width: clamp(94px, 15vh, 132px); height: clamp(94px, 15vh, 132px); }
-      .deck.ipad-layout .face-pad { width: clamp(112px, 17vh, 152px); }
-    }
-    /* iPadOS may report a fine pointer when a trackpad is attached.
-       Use viewport geometry, not any-pointer, for the tablet landscape layout. */
-    @media (min-width: 700px) and (orientation: landscape) {
-      .deck.ipad-layout .play-area { min-height: 0; }
-      .deck.ipad-layout .side,
-      .deck.ipad-layout .face-wrap,
-      .deck.ipad-layout .right-stick-block { min-width: 0; }
-      .deck.ipad-layout .face-pad { max-width: 100%; }
-      .deck.ipad-layout .utilities { flex-wrap: wrap; }
+    @media (max-width: 560px) {
+      .shell { padding: 10px 10px max(14px, env(safe-area-inset-bottom)); }
+      .deck { padding: 9px; }
+      .side { padding: 10px 6px; }
+      .dpad { width: min(34vw, 134px); height: min(34vw, 134px); }
+      .face-pad { gap: 5px; }
+      .shoulder { min-height: 46px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; }
@@ -379,51 +329,58 @@
           <div class="brand-tag">Your phone. Your gamepad.</div>
         </div>
       </div>
-      <div class="live-pill" id="livePill"><span class="dot"></span><span id="liveText">Not paired</span><span class="rtt-sep">·</span><span class="rtt" id="latencyText">NET —</span></div>
+      <div class="top-actions">
+        <button type="button" class="pill-btn" id="editPlaceBtn">✎ Place</button>
+        <button type="button" class="pill-btn" id="specsBtn">⚙ Specs</button>
+        <div class="live-pill" id="livePill"><span class="dot"></span><span id="liveText">Not paired</span><span class="rtt-sep">·</span><span class="rtt" id="latencyText">NET —</span></div>
+      </div>
     </header>
 
     <section class="pair-screen panel" id="pairScreen">
       <div class="eyebrow">QUACK. CONNECT. PLAY.</div>
       <h1>Ready player one?</h1>
-      <p class="sub">Turn this phone into a real wireless gamepad. Connect your phone and PC to the same Wi-Fi, then enter the six-digit PIN shown in the DuckyPad desktop app.</p>
+      <p class="sub">Turn this phone or tablet into a wireless controller for your Windows PC or Android TV over Wi-Fi. Enter the six-digit PIN shown on your screen.</p>
       <form class="pair-form" id="pairForm">
         <input id="pinInput" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" aria-label="Six digit pairing PIN" required>
         <button class="primary" type="submit">Connect</button>
       </form>
       <div class="error" id="pairError" role="status" aria-live="polite"></div>
-      <div class="pair-note">No account needed. On iPhone or iPad, open this page in Safari, tap Share → Add to Home Screen, enable Open as Web App, then Add. Your DuckyPad icon will sit on the Home Screen. Once paired, this sends real Xbox-controller input to your PC.</div>
+      <div class="pair-note">No account needed. On iPhone or iPad, open this page in Safari, tap Share → Add to Home Screen, enable Open as Web App, then Add. Works with DuckyPad on Windows PC and Android TV (Wi-Fi only).</div>
     </section>
 
     <section class="controller" id="controller">
       <div class="toolbar">
         <div class="control-group">
-          <div class="toolbar-label">Game profile</div>
-          <div class="segmented" role="group" aria-label="Game profile">
-            <button type="button" data-profile="pc" class="active" aria-pressed="true">PC Games</button>
-            <button type="button" data-profile="duckstation" aria-pressed="false">DuckStation / PS1</button>
+          <div class="toolbar-label">Button labels</div>
+          <div class="segmented" role="group" aria-label="Button labels">
+            <button type="button" data-profile="pc" class="active" aria-pressed="true">Xbox / PC</button>
+            <button type="button" data-profile="duckstation" aria-pressed="false">PS1 / DuckStation</button>
+            <button type="button" data-profile="nintendo" aria-pressed="false">Nintendo</button>
           </div>
         </div>
         <div class="control-group">
-          <div class="toolbar-label">Touch layout</div>
+          <div class="toolbar-label">Controller layout</div>
           <div class="segmented" role="group" aria-label="Touch controller layout">
             <button type="button" data-layout="ipad" aria-pressed="false">iPad Wide</button>
             <button type="button" data-layout="modern" class="active" aria-pressed="true">Dual sticks</button>
             <button type="button" data-layout="retro" aria-pressed="false">Classic</button>
+            <button type="button" data-layout="custom" aria-pressed="false">Custom</button>
           </div>
         </div>
       </div>
 
       <div class="hintbar" id="hintbar">Virtual Xbox 360 controller active. Hold any control; both sticks send true analog movement.</div>
 
+      <!-- Standard Built-In Layout -->
       <section class="deck panel" id="deck" aria-label="Touch game controller">
         <div class="shoulders">
           <div class="shoulder-side">
-            <button class="shoulder" data-control="l2" aria-label="Left trigger" aria-pressed="false">L2<small>LEFT TRIGGER</small></button>
+            <button class="shoulder" data-control="l2" aria-label="Left trigger" aria-pressed="false"><span class="trigger-fill"></span>L2<small>LEFT TRIGGER</small></button>
             <button class="shoulder" data-control="l1" aria-label="Left bumper" aria-pressed="false">L1<small>LEFT BUMPER</small></button>
           </div>
           <div class="shoulder-side right">
             <button class="shoulder" data-control="r1" aria-label="Right bumper" aria-pressed="false">R1<small>RIGHT BUMPER</small></button>
-            <button class="shoulder" data-control="r2" aria-label="Right trigger" aria-pressed="false">R2<small>RIGHT TRIGGER</small></button>
+            <button class="shoulder" data-control="r2" aria-label="Right trigger" aria-pressed="false"><span class="trigger-fill"></span>R2<small>RIGHT TRIGGER</small></button>
           </div>
         </div>
 
@@ -432,14 +389,14 @@
             <div class="side-title"><span>MOVE</span><span>LEFT SIDE</span></div>
             <div class="stick-zone">
               <div>
-                <div class="stick" id="leftStick" role="group" aria-label="Left analog stick">
+                <div class="stick" id="leftStick" data-stick="left" role="group" aria-label="Left analog stick">
                   <div class="knob" id="stickKnob"></div>
                 </div>
                 <div class="stick-label">LEFT STICK</div>
               </div>
             </div>
-            <div class="side-title"><span>D-PAD</span><span>CLASSIC MOVEMENT</span></div>
-            <div class="dpad" aria-label="D-pad">
+            <div class="side-title"><span>D-PAD</span><span>8-WAY SLIDE</span></div>
+            <div class="dpad" data-dpad-pad="1" aria-label="D-pad">
               <button class="up" data-control="dpadUp" aria-label="D-pad up" aria-pressed="false">▲</button>
               <button class="left" data-control="dpadLeft" aria-label="D-pad left" aria-pressed="false">◀</button>
               <button class="center" tabindex="-1" aria-hidden="true">DPAD</button>
@@ -458,13 +415,13 @@
                   <button class="face b" data-control="b" data-face="b" aria-label="B button" aria-pressed="false">B</button>
                   <button class="face a" data-control="a" data-face="a" aria-label="A button" aria-pressed="false">A</button>
                 </div>
-                <div class="face-caption" id="faceCaption">ACTION BUTTONS</div>
+                <div class="face-caption" id="faceCaption">XBOX FACE BUTTONS</div>
               </div>
             </div>
             <div class="right-stick-block" id="rightStickBlock">
               <div class="stick-zone">
                 <div>
-                  <div class="stick" id="rightStick" role="group" aria-label="Right analog stick">
+                  <div class="stick" id="rightStick" data-stick="right" role="group" aria-label="Right analog stick">
                     <div class="knob" id="rightStickKnob"></div>
                   </div>
                   <div class="stick-label">RIGHT STICK</div>
@@ -483,9 +440,122 @@
           <button class="utility" data-control="start" aria-label="Start or menu" aria-pressed="false">START</button>
         </div>
       </section>
-      <div class="footer">DuckyPad emits a virtual Xbox 360 controller. In DuckStation, enable XInput and use Automatic Mapping. Rotate your phone to landscape for a wider layout.</div>
+
+      <!-- Customizable Placement Stage -->
+      <section class="custom-wrap" id="customWrap" aria-label="Customizable gamepad layout">
+        <div class="editor-bar" id="editorBar">
+          <div class="editor-group">
+            <strong>Preset:</strong>
+            <select id="presetSelect" aria-label="Custom layout preset">
+              <option value="standard">Standard</option>
+              <option value="classic">Classic Retro</option>
+              <option value="fps">FPS Claw</option>
+              <option value="racing">Racing</option>
+              <option value="slot1">My Slot 1</option>
+              <option value="slot2">My Slot 2</option>
+            </select>
+            <button type="button" class="mini-btn active" id="snapGridBtn">Grid Snap: ON</button>
+          </div>
+          <div class="editor-group" id="selectedInspector">
+            <span id="selectedName">Tap any control to move or resize</span>
+            <label>Size <input type="range" id="itemScaleRange" min="0.6" max="1.6" step="0.05" value="1" style="width:92px;vertical-align:middle;"></label>
+            <span id="itemScaleText">1.00x</span>
+            <button type="button" class="mini-btn" id="itemVisibleBtn">Shown</button>
+          </div>
+          <div class="editor-group">
+            <button type="button" class="mini-btn warn" id="resetLayoutBtn">Reset</button>
+            <button type="button" class="mini-btn active" id="doneEditBtn">Done</button>
+          </div>
+        </div>
+
+        <div class="custom-stage grid-on" id="customStage">
+          <div class="stage-item" data-place-id="l2"><span class="stage-badge">L2 Trigger</span><button class="shoulder" data-control="l2" aria-pressed="false"><span class="trigger-fill"></span>L2<small>TRIGGER</small></button></div>
+          <div class="stage-item" data-place-id="l1"><span class="stage-badge">L1 Bumper</span><button class="shoulder" data-control="l1" aria-pressed="false">L1<small>BUMPER</small></button></div>
+          <div class="stage-item" data-place-id="r1"><span class="stage-badge">R1 Bumper</span><button class="shoulder" data-control="r1" aria-pressed="false">R1<small>BUMPER</small></button></div>
+          <div class="stage-item" data-place-id="r2"><span class="stage-badge">R2 Trigger</span><button class="shoulder" data-control="r2" aria-pressed="false"><span class="trigger-fill"></span>R2<small>TRIGGER</small></button></div>
+          <div class="stage-item" data-place-id="leftStick"><span class="stage-badge">Left Stick</span><div class="stick" id="cLeftStick" data-stick="left"><div class="knob" id="cLeftKnob"></div></div></div>
+          <div class="stage-item" data-place-id="dpad"><span class="stage-badge">D-Pad</span>
+            <div class="dpad" data-dpad-pad="1">
+              <button class="up" data-control="dpadUp" aria-pressed="false">▲</button>
+              <button class="left" data-control="dpadLeft" aria-pressed="false">◀</button>
+              <button class="center" tabindex="-1" aria-hidden="true">DPAD</button>
+              <button class="right" data-control="dpadRight" aria-pressed="false">▶</button>
+              <button class="down" data-control="dpadDown" aria-pressed="false">▼</button>
+            </div>
+          </div>
+          <div class="stage-item" data-place-id="rightStick"><span class="stage-badge">Right Stick</span><div class="stick" id="cRightStick" data-stick="right"><div class="knob" id="cRightKnob"></div></div></div>
+          <div class="stage-item" data-place-id="face"><span class="stage-badge">Face Buttons</span>
+            <div class="face-pad">
+              <button class="face y" data-control="y" data-face="y" aria-pressed="false">Y</button>
+              <button class="face x" data-control="x" data-face="x" aria-pressed="false">X</button>
+              <button class="face b" data-control="b" data-face="b" aria-pressed="false">B</button>
+              <button class="face a" data-control="a" data-face="a" aria-pressed="false">A</button>
+            </div>
+          </div>
+          <div class="stage-item" data-place-id="l3"><span class="stage-badge">L3 Click</span><button class="utility" data-control="l3" aria-pressed="false">L3</button></div>
+          <div class="stage-item" data-place-id="r3"><span class="stage-badge">R3 Click</span><button class="utility" data-control="r3" aria-pressed="false">R3</button></div>
+          <div class="stage-item" data-place-id="select"><span class="stage-badge">Select</span><button class="utility" data-control="select" aria-pressed="false">SELECT</button></div>
+          <div class="stage-item" data-place-id="start"><span class="stage-badge">Start</span><button class="utility" data-control="start" aria-pressed="false">START</button></div>
+        </div>
+      </section>
+
+      <div class="footer">DuckyPad emits a virtual Xbox 360 controller on PC and Gamepad IME keys on Android TV. Tap <b>Place</b> or <b>Specs</b> above to customize layout and feel.</div>
     </section>
   </main>
+
+  <!-- Controller Specs Modal -->
+  <div class="modal-backdrop" id="specsModal" role="dialog" aria-modal="true" aria-labelledby="specsTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="specsTitle">⚙ Controller Specs &amp; Tuning</h2>
+        <div class="editor-group">
+          <button type="button" class="mini-btn warn" id="resetSpecsBtn">Reset Defaults</button>
+          <button type="button" class="mini-btn active" id="closeSpecsBtn">Done</button>
+        </div>
+      </div>
+      <div class="spec-grid">
+        <div class="spec-card">
+          <h3>Left Analog Stick</h3>
+          <div class="spec-row"><label>Deadzone <span id="lsDeadLbl">4%</span></label><input type="range" id="lsDead" min="0" max="0.25" step="0.01"></div>
+          <div class="spec-row"><label>Sensitivity <span id="lsSensLbl">1.00x</span></label><input type="range" id="lsSens" min="0.6" max="1.8" step="0.05"></div>
+          <div class="spec-row"><label>Response Curve</label>
+            <select id="lsCurve"><option value="linear">Linear (1:1)</option><option value="smooth">Smooth (Precise center)</option><option value="aggressive">Aggressive (Fast turn)</option></select>
+          </div>
+          <div class="spec-row-inline"><label for="lsDynamic">Floating origin on touch</label><input type="checkbox" id="lsDynamic"></div>
+          <div class="spec-row-inline"><label for="lsInvertY">Invert Y axis</label><input type="checkbox" id="lsInvertY"></div>
+        </div>
+
+        <div class="spec-card">
+          <h3>Right Analog Stick</h3>
+          <div class="spec-row"><label>Deadzone <span id="rsDeadLbl">4%</span></label><input type="range" id="rsDead" min="0" max="0.25" step="0.01"></div>
+          <div class="spec-row"><label>Sensitivity <span id="rsSensLbl">1.00x</span></label><input type="range" id="rsSens" min="0.6" max="1.8" step="0.05"></div>
+          <div class="spec-row"><label>Response Curve</label>
+            <select id="rsCurve"><option value="linear">Linear (1:1)</option><option value="smooth">Smooth (Precise aim)</option><option value="aggressive">Aggressive (Fast camera)</option></select>
+          </div>
+          <div class="spec-row-inline"><label for="rsDynamic">Floating origin on touch</label><input type="checkbox" id="rsDynamic"></div>
+          <div class="spec-row-inline"><label for="rsInvertY">Invert Y axis</label><input type="checkbox" id="rsInvertY"></div>
+        </div>
+
+        <div class="spec-card">
+          <h3>D-Pad &amp; Triggers</h3>
+          <div class="spec-row-inline"><label for="dpadSlide">8-way slide across D-pad</label><input type="checkbox" id="dpadSlide"></div>
+          <div class="spec-row"><label>L2 / R2 Trigger Mode</label>
+            <select id="triggerMode"><option value="digital">Tap = Full Press (100%)</option><option value="analog">Vertical Slide (0% – 100%)</option></select>
+          </div>
+          <div class="spec-row"><label>Controller Opacity <span id="opacityLbl">96%</span></label><input type="range" id="padOpacity" min="0.4" max="1" step="0.02"></div>
+        </div>
+
+        <div class="spec-card">
+          <h3>Feedback &amp; HUD</h3>
+          <div class="spec-row"><label>Touch Vibration</label>
+            <select id="hapticLevel"><option value="0">Off</option><option value="1">Light (8ms)</option><option value="2">Medium (16ms)</option></select>
+          </div>
+          <div class="spec-row-inline"><label for="rumbleSync">Forward PC rumble vibration</label><input type="checkbox" id="rumbleSync"></div>
+          <div class="spec-row-inline"><label for="showHintbar">Show status hint bar</label><input type="checkbox" id="showHintbar"></div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
     const pairScreen = document.getElementById('pairScreen');
@@ -498,13 +568,83 @@
     const latencyText = document.getElementById('latencyText');
     const hintbar = document.getElementById('hintbar');
     const deck = document.getElementById('deck');
+    const customWrap = document.getElementById('customWrap');
+    const customStage = document.getElementById('customStage');
+    const editorBar = document.getElementById('editorBar');
+    const editPlaceBtn = document.getElementById('editPlaceBtn');
+    const specsBtn = document.getElementById('specsBtn');
+    const specsModal = document.getElementById('specsModal');
+
+    const DEFAULT_SPECS = {
+      leftDeadzone: 0.04, leftSens: 1.0, leftCurve: 'linear', leftDynamic: false, leftInvertY: false,
+      rightDeadzone: 0.04, rightSens: 1.0, rightCurve: 'linear', rightDynamic: false, rightInvertY: false,
+      dpadSlide: true, triggerMode: 'digital', opacity: 0.96, haptic: 1, rumbleSync: true, showHintbar: true
+    };
+
+    const PLACE_PRESETS = {
+      standard: {
+        l2: { x: 11, y: 10, s: 1, v: true }, l1: { x: 25, y: 10, s: 1, v: true },
+        r1: { x: 75, y: 10, s: 1, v: true }, r2: { x: 89, y: 10, s: 1, v: true },
+        leftStick: { x: 14, y: 47, s: 1, v: true }, dpad: { x: 31, y: 69, s: 0.95, v: true },
+        rightStick: { x: 69, y: 69, s: 0.92, v: true }, face: { x: 85, y: 47, s: 1, v: true },
+        l3: { x: 14, y: 86, s: 0.9, v: true }, r3: { x: 86, y: 86, s: 0.9, v: true },
+        select: { x: 43, y: 88, s: 0.92, v: true }, start: { x: 57, y: 88, s: 0.92, v: true }
+      },
+      classic: {
+        l2: { x: 11, y: 11, s: 1, v: true }, l1: { x: 26, y: 11, s: 1, v: true },
+        r1: { x: 74, y: 11, s: 1, v: true }, r2: { x: 89, y: 11, s: 1, v: true },
+        leftStick: { x: 32, y: 74, s: 0.85, v: false }, dpad: { x: 19, y: 55, s: 1.25, v: true },
+        rightStick: { x: 68, y: 74, s: 0.85, v: false }, face: { x: 81, y: 55, s: 1.2, v: true },
+        l3: { x: 16, y: 88, s: 0.85, v: false }, r3: { x: 84, y: 88, s: 0.85, v: false },
+        select: { x: 42, y: 85, s: 1, v: true }, start: { x: 58, y: 85, s: 1, v: true }
+      },
+      fps: {
+        l2: { x: 10, y: 13, s: 1.12, v: true }, l1: { x: 25, y: 13, s: 1.05, v: true },
+        r1: { x: 75, y: 13, s: 1.05, v: true }, r2: { x: 90, y: 13, s: 1.12, v: true },
+        leftStick: { x: 16, y: 53, s: 1.12, v: true }, dpad: { x: 33, y: 75, s: 0.82, v: true },
+        rightStick: { x: 70, y: 56, s: 1.14, v: true }, face: { x: 87, y: 50, s: 0.95, v: true },
+        l3: { x: 16, y: 86, s: 0.95, v: true }, r3: { x: 86, y: 86, s: 0.95, v: true },
+        select: { x: 43, y: 14, s: 0.88, v: true }, start: { x: 57, y: 14, s: 0.88, v: true }
+      },
+      racing: {
+        l2: { x: 13, y: 16, s: 1.3, v: true }, l1: { x: 29, y: 13, s: 0.95, v: true },
+        r1: { x: 71, y: 13, s: 0.95, v: true }, r2: { x: 87, y: 16, s: 1.3, v: true },
+        leftStick: { x: 18, y: 58, s: 1.25, v: true }, dpad: { x: 35, y: 74, s: 0.8, v: false },
+        rightStick: { x: 65, y: 74, s: 0.8, v: false }, face: { x: 83, y: 58, s: 1.15, v: true },
+        l3: { x: 16, y: 88, s: 0.8, v: false }, r3: { x: 84, y: 88, s: 0.8, v: false },
+        select: { x: 43, y: 85, s: 0.95, v: true }, start: { x: 57, y: 85, s: 0.95, v: true }
+      }
+    };
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+    function saveJson(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
+    }
+
+    function cloneObj(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+    let specs = Object.assign({}, DEFAULT_SPECS, loadJson('duckypad.specs.v2', {}));
+    let customSlot = loadJson('duckypad.slot.v2', 'standard');
+    let customPlacements = loadJson('duckypad.place.v2', null) || cloneObj(PLACE_PRESETS.standard);
 
     let socket = null;
     let paired = false;
-    let profile = 'pc';
+    let hostType = 'windows';
+    let profile = loadJson('duckypad.profile.v2', 'pc');
     const isIPad = /iPad/.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    let layout = isIPad ? 'ipad' : 'modern';
+    let layout = loadJson('duckypad.layout.v2', isIPad ? 'ipad' : 'modern');
+    let editMode = false;
+    let gridSnap = true;
+    let selectedPlaceId = 'leftStick';
     let pingTimer = null;
     let reconnectTimer = null;
     let reconnectDelay = 400;
@@ -512,26 +652,29 @@
     const latencySamples = [];
     const activeControls = new Set();
     const activePointers = new Map();
-    const controlButtons = new Map(
-      [...document.querySelectorAll('[data-control]')].map(button => [button.dataset.control, button])
-    );
+    const triggerPointers = new Map();
+    const dpadPointers = new Map();
 
-    const sticks = {
-      left: {
-        element: document.getElementById('leftStick'),
-        knob: document.getElementById('stickKnob'),
-        pointerId: null,
-        lastX: NaN,
-        lastY: NaN
-      },
-      right: {
-        element: document.getElementById('rightStick'),
-        knob: document.getElementById('rightStickKnob'),
-        pointerId: null,
-        lastX: NaN,
-        lastY: NaN
-      }
+    const stickGroups = {
+      left: [
+        { element: document.getElementById('leftStick'), knob: document.getElementById('stickKnob') },
+        { element: document.getElementById('cLeftStick'), knob: document.getElementById('cLeftKnob') }
+      ],
+      right: [
+        { element: document.getElementById('rightStick'), knob: document.getElementById('rightStickKnob') },
+        { element: document.getElementById('cRightStick'), knob: document.getElementById('cRightKnob') }
+      ]
     };
+    const stickState = {
+      left: { pointerId: null, originX: 0, originY: 0, radius: 50, lastX: 0, lastY: 0 },
+      right: { pointerId: null, originX: 0, originY: 0, radius: 50, lastX: 0, lastY: 0 }
+    };
+
+    function vibrate(ms) {
+      if (navigator.vibrate && ms > 0) {
+        try { navigator.vibrate(ms); } catch (_) {}
+      }
+    }
 
     function setStatus(connected, text) {
       livePill.classList.toggle('connected', connected);
@@ -548,28 +691,52 @@
       }
     }
 
+    function updateControlButtons(control, down, fillPct = null) {
+      document.querySelectorAll('[data-control="' + control + '"]').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(down));
+        const fill = btn.querySelector('.trigger-fill');
+        if (fill && fillPct !== null) fill.style.height = Math.round(fillPct * 100) + '%';
+      });
+    }
+
     function press(control, down) {
+      if (editMode) return;
       if (down && !paired) return;
       if (down && activeControls.has(control)) return;
       if (!down && !activeControls.has(control)) return;
-      if (down) activeControls.add(control);
-      else activeControls.delete(control);
-
-      const button = controlButtons.get(control);
-      if (button) button.setAttribute('aria-pressed', String(down));
+      if (down) {
+        activeControls.add(control);
+        if (specs.haptic > 0) vibrate(specs.haptic === 2 ? 16 : 8);
+      } else {
+        activeControls.delete(control);
+      }
+      updateControlButtons(control, down, down ? 1 : 0);
       if (control === 'l2' || control === 'r2')
         send({ type: 'trigger', control, value: down ? 1 : 0 });
       else
         send({ type: 'button', control, down });
     }
 
+    function setAnalogTrigger(control, value) {
+      if (editMode || !paired) return;
+      const clamped = Math.max(0, Math.min(1, value));
+      const down = clamped > 0.04;
+      if (down) activeControls.add(control);
+      else activeControls.delete(control);
+      updateControlButtons(control, down, clamped);
+      send({ type: 'trigger', control, value: clamped });
+    }
+
     function releaseAll() {
       for (const control of [...activeControls]) press(control, false);
       activePointers.clear();
+      triggerPointers.clear();
+      dpadPointers.clear();
     }
 
     function resetAllSticks() {
-      for (const stick of Object.values(sticks)) resetStick(stick);
+      resetStick('left');
+      resetStick('right');
     }
 
     function startLatencyMonitor() {
@@ -602,9 +769,7 @@
         try { previous.close(); } catch (_) {}
       }
 
-      pairError.textContent = retry
-        ? 'Wi‑Fi interrupted. Reconnecting…'
-        : 'Connecting to your PC…';
+      pairError.textContent = retry ? 'Wi‑Fi interrupted. Reconnecting…' : 'Connecting…';
       const wsUrl = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
       const connection = new WebSocket(wsUrl);
       socket = connection;
@@ -618,7 +783,7 @@
       connection.addEventListener('open', () => {
         window.clearTimeout(connectTimeout);
         if (socket === connection)
-          connection.send(JSON.stringify({ type: 'pair', pin: currentPin }));
+          connection.send(JSON.stringify({ type: 'pair', pin: currentPin, client: 'web' }));
       });
 
       connection.addEventListener('message', event => {
@@ -632,27 +797,37 @@
           if (latencySamples.length > 9) latencySamples.shift();
           const sorted = [...latencySamples].sort((a, b) => a - b);
           const middle = Math.floor(sorted.length / 2);
-          const median = sorted.length % 2
-            ? sorted[middle]
-            : (sorted[middle - 1] + sorted[middle]) / 2;
+          const median = sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
           latencyText.textContent = 'NET ' + median.toFixed(1) + ' ms';
+          return;
+        }
+
+        if (data.type === 'rumble' && specs.rumbleSync && navigator.vibrate) {
+          const strength = Math.max(data.large || 0, data.small || 0);
+          if (strength > 20) vibrate(Math.min(70, Math.round(12 + (strength / 255) * 45)));
           return;
         }
 
         if (data.type === 'paired') {
           paired = true;
           hasPaired = true;
+          hostType = data.host || 'windows';
           reconnectDelay = 400;
           startLatencyMonitor();
           pairScreen.style.display = 'none';
           controller.classList.add('visible');
+          editPlaceBtn.classList.add('visible');
+          specsBtn.classList.add('visible');
           pairError.textContent = '';
-          setStatus(true, 'Connected');
-          setProfile(profile, false);
+          setStatus(true, hostType === 'tv' ? 'TV Wi-Fi' : 'Connected');
+          setProfile(profile, true);
           setLayout(layout);
-          hintbar.textContent = data.gamepadReady
-            ? 'Virtual Xbox 360 controller active. Touch and hold any control; move either stick for analog input.'
-            : 'Phone paired, but the virtual gamepad driver is not ready. Install it from the DuckyPad PC app.';
+          applySpecsToUI();
+          if (hostType === 'tv') {
+            hintbar.textContent = 'Connected to Android TV over Wi-Fi. Use Gamepad IME on your TV to send inputs to games.';
+          } else if (!data.gamepadReady) {
+            hintbar.textContent = 'Paired, but ViGEmBus driver is not ready on Windows. Click Install driver in DuckyPad.exe.';
+          }
         } else if (data.type === 'error') {
           pairingRejected = true;
           currentPin = '';
@@ -667,19 +842,13 @@
         if (socket !== connection) return;
         paired = false;
         stopLatencyMonitor();
-        activeControls.clear();
-        activePointers.clear();
-        for (const button of controlButtons.values())
-          button.setAttribute('aria-pressed', 'false');
-        for (const stick of Object.values(sticks)) {
-          stick.pointerId = null;
-          stick.lastX = 0;
-          stick.lastY = 0;
-          stick.knob.style.transform = 'translate(0px, 0px)';
-        }
+        releaseAll();
+        resetAllSticks();
 
         if (pairingRejected) {
           controller.classList.remove('visible');
+          editPlaceBtn.classList.remove('visible');
+          specsBtn.classList.remove('visible');
           pairScreen.style.display = 'block';
           return;
         }
@@ -688,11 +857,11 @@
           setStatus(false, 'Reconnecting');
           if (!hasPaired) {
             pairScreen.style.display = 'block';
-            pairError.textContent = 'PC not reachable yet. Checking again automatically…';
+            pairError.textContent = 'Host not reachable yet. Retrying automatically…';
           } else {
             controller.classList.add('visible');
             pairScreen.style.display = 'none';
-            hintbar.textContent = 'Connection interrupted. Reconnecting to your PC…';
+            hintbar.textContent = 'Connection interrupted. Reconnecting over Wi-Fi…';
           }
           const delay = reconnectDelay;
           reconnectDelay = Math.min(5000, Math.round(reconnectDelay * 1.7));
@@ -701,6 +870,8 @@
         }
 
         controller.classList.remove('visible');
+        editPlaceBtn.classList.remove('visible');
+        specsBtn.classList.remove('visible');
         pairScreen.style.display = 'block';
         setStatus(false, 'Disconnected');
         if (pairError.textContent === '')
@@ -711,7 +882,7 @@
         if (socket !== connection) return;
         setStatus(false, 'Connecting');
         if (!paired && !retry)
-          pairError.textContent = 'Could not reach the PC yet. Checking the Wi‑Fi connection…';
+          pairError.textContent = 'Could not reach host yet. Make sure both devices are on the same Wi-Fi.';
       });
     }
 
@@ -719,7 +890,7 @@
       event.preventDefault();
       const pin = pinInput.value.trim();
       if (!/^\d{6}$/.test(pin)) {
-        pairError.textContent = 'Enter the six-digit PIN from the PC app.';
+        pairError.textContent = 'Enter the six-digit PIN from your PC or TV screen.';
         return;
       }
       connect(pin);
@@ -727,7 +898,8 @@
 
     function setProfile(nextProfile, notify = true) {
       releaseAll();
-      profile = nextProfile === 'duckstation' ? 'duckstation' : 'pc';
+      profile = ['duckstation', 'nintendo'].includes(nextProfile) ? nextProfile : 'pc';
+      saveJson('duckypad.profile.v2', profile);
       document.querySelectorAll('[data-profile]').forEach(button => {
         const selected = button.dataset.profile === profile;
         button.classList.toggle('active', selected);
@@ -735,28 +907,58 @@
       });
       const labels = profile === 'duckstation'
         ? { a: '×', b: '○', x: '□', y: '△' }
-        : { a: 'A', b: 'B', x: 'X', y: 'Y' };
+        : profile === 'nintendo'
+          ? { a: 'B', b: 'A', x: 'Y', y: 'X' }
+          : { a: 'A', b: 'B', x: 'X', y: 'Y' };
       document.querySelectorAll('[data-face]').forEach(button => {
         const control = button.dataset.face;
         button.textContent = labels[control];
-        button.setAttribute('aria-label', profile === 'duckstation'
-          ? ({ a: 'Cross', b: 'Circle', x: 'Square', y: 'Triangle' })[control]
-          : control.toUpperCase() + ' button');
       });
-      document.getElementById('faceCaption').textContent =
-        profile === 'duckstation' ? 'PLAYSTATION FACE BUTTONS' : 'XBOX FACE BUTTONS';
+      const cap = document.getElementById('faceCaption');
+      if (cap) {
+        cap.textContent = profile === 'duckstation'
+          ? 'PLAYSTATION FACE BUTTONS'
+          : profile === 'nintendo' ? 'NINTENDO FACE LABELS' : 'XBOX FACE BUTTONS';
+      }
       if (notify && paired) send({ type: 'profile', profile });
-      hintbar.textContent = profile === 'duckstation'
-        ? 'DuckStation mode: Cross, Circle, Square and Triangle labels. No keyboard binding setup is needed.'
-        : 'PC gamepad mode: standard Xbox A/B/X/Y labels with analog sticks, D-pad and triggers.';
     }
 
     document.querySelectorAll('[data-profile]').forEach(button => {
       button.addEventListener('click', () => setProfile(button.dataset.profile));
     });
 
+    function applyCustomPlacements() {
+      customStage.querySelectorAll('[data-place-id]').forEach(item => {
+        const id = item.dataset.placeId;
+        const cfg = customPlacements[id] || PLACE_PRESETS.standard[id];
+        if (!cfg) return;
+        item.style.left = cfg.x + '%';
+        item.style.top = cfg.y + '%';
+        item.style.setProperty('--item-scale', String(cfg.s));
+        item.classList.toggle('hidden-control', cfg.v === false);
+        item.classList.toggle('selected', id === selectedPlaceId);
+      });
+      updateInspector();
+    }
+
+    function updateInspector() {
+      const cfg = customPlacements[selectedPlaceId];
+      if (!cfg) return;
+      const badge = customStage.querySelector('[data-place-id="' + selectedPlaceId + '"] .stage-badge');
+      document.getElementById('selectedName').textContent = badge ? badge.textContent : selectedPlaceId;
+      document.getElementById('itemScaleRange').value = cfg.s;
+      document.getElementById('itemScaleText').textContent = Number(cfg.s).toFixed(2) + 'x';
+      const visBtn = document.getElementById('itemVisibleBtn');
+      visBtn.textContent = cfg.v === false ? 'Hidden' : 'Shown';
+      visBtn.classList.toggle('active', cfg.v !== false);
+    }
+
     function setLayout(nextLayout) {
-      layout = ['retro', 'ipad'].includes(nextLayout) ? nextLayout : 'modern';
+      layout = ['retro', 'ipad', 'custom'].includes(nextLayout) ? nextLayout : 'modern';
+      saveJson('duckypad.layout.v2', layout);
+      const isCustom = layout === 'custom' || editMode;
+      deck.classList.toggle('hidden', isCustom);
+      customWrap.classList.toggle('visible', isCustom);
       deck.classList.toggle('retro', layout === 'retro');
       deck.classList.toggle('ipad-layout', layout === 'ipad');
       document.querySelectorAll('[data-layout]').forEach(button => {
@@ -764,108 +966,398 @@
         button.classList.toggle('active', selected);
         button.setAttribute('aria-pressed', String(selected));
       });
-      const suffix = layout === 'retro'
-        ? ' Classic layout enlarges the D-pad and face buttons and hides the right stick.'
-        : layout === 'ipad'
-          ? ' iPad Wide keeps the controls inside the screen and separates the left/right thumb zones.'
-          : ' Dual-stick layout keeps both analog sticks visible.';
-      if (paired) {
-        hintbar.textContent = (profile === 'duckstation'
-          ? 'DuckStation mode: PlayStation face-button labels.'
-          : 'PC gamepad mode: standard Xbox face-button labels.') + suffix;
-      }
+      if (isCustom) applyCustomPlacements();
     }
 
     document.querySelectorAll('[data-layout]').forEach(button => {
-      button.addEventListener('click', () => setLayout(button.dataset.layout));
+      button.addEventListener('click', () => {
+        if (editMode && button.dataset.layout !== 'custom') setEditMode(false);
+        setLayout(button.dataset.layout);
+      });
     });
 
+    function setEditMode(enabled) {
+      editMode = enabled;
+      if (enabled) {
+        releaseAll();
+        resetAllSticks();
+        if (layout !== 'custom') {
+          if (layout === 'retro') customPlacements = cloneObj(PLACE_PRESETS.classic);
+          setLayout('custom');
+        }
+      }
+      editPlaceBtn.classList.toggle('active', enabled);
+      editPlaceBtn.textContent = enabled ? '✓ Done' : '✎ Place';
+      editorBar.classList.toggle('visible', enabled);
+      customStage.classList.toggle('editing', enabled);
+      customStage.classList.toggle('grid-on', enabled && gridSnap);
+      applyCustomPlacements();
+    }
+
+    editPlaceBtn.addEventListener('click', () => setEditMode(!editMode));
+    document.getElementById('doneEditBtn').addEventListener('click', () => setEditMode(false));
+
+    const presetSelect = document.getElementById('presetSelect');
+    presetSelect.value = customSlot;
+    presetSelect.addEventListener('change', () => {
+      customSlot = presetSelect.value;
+      saveJson('duckypad.slot.v2', customSlot);
+      if (PLACE_PRESETS[customSlot]) {
+        customPlacements = cloneObj(PLACE_PRESETS[customSlot]);
+      } else {
+        customPlacements = loadJson('duckypad.slot.' + customSlot, null) || cloneObj(PLACE_PRESETS.standard);
+      }
+      savePlaceState();
+      applyCustomPlacements();
+    });
+
+    function savePlaceState() {
+      saveJson('duckypad.place.v2', customPlacements);
+      if (!PLACE_PRESETS[customSlot]) saveJson('duckypad.slot.' + customSlot, customPlacements);
+    }
+
+    document.getElementById('snapGridBtn').addEventListener('click', e => {
+      gridSnap = !gridSnap;
+      e.target.textContent = 'Grid Snap: ' + (gridSnap ? 'ON' : 'OFF');
+      e.target.classList.toggle('active', gridSnap);
+      customStage.classList.toggle('grid-on', editMode && gridSnap);
+    });
+
+    document.getElementById('itemScaleRange').addEventListener('input', e => {
+      const cfg = customPlacements[selectedPlaceId];
+      if (!cfg) return;
+      cfg.s = Number(e.target.value);
+      savePlaceState();
+      applyCustomPlacements();
+    });
+
+    document.getElementById('itemVisibleBtn').addEventListener('click', () => {
+      const cfg = customPlacements[selectedPlaceId];
+      if (!cfg) return;
+      cfg.v = cfg.v === false;
+      savePlaceState();
+      applyCustomPlacements();
+    });
+
+    document.getElementById('resetLayoutBtn').addEventListener('click', () => {
+      customPlacements = cloneObj(PLACE_PRESETS[customSlot] || PLACE_PRESETS.standard);
+      savePlaceState();
+      applyCustomPlacements();
+    });
+
+    // Drag-and-drop placement on Custom Stage
+    let dragState = null;
+    customStage.addEventListener('pointerdown', event => {
+      if (!editMode) return;
+      const item = event.target.closest('[data-place-id]');
+      if (!item) return;
+      event.preventDefault();
+      selectedPlaceId = item.dataset.placeId;
+      applyCustomPlacements();
+      const stageRect = customStage.getBoundingClientRect();
+      const cfg = customPlacements[selectedPlaceId];
+      dragState = {
+        id: selectedPlaceId,
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        origX: cfg.x,
+        origY: cfg.y,
+        w: stageRect.width,
+        h: stageRect.height
+      };
+      try { customStage.setPointerCapture(event.pointerId); } catch (_) {}
+    });
+
+    customStage.addEventListener('pointermove', event => {
+      if (!editMode || !dragState || dragState.pointerId !== event.pointerId) return;
+      event.preventDefault();
+      const dxPct = ((event.clientX - dragState.startX) / dragState.w) * 100;
+      const dyPct = ((event.clientY - dragState.startY) / dragState.h) * 100;
+      let nx = Math.max(6, Math.min(94, dragState.origX + dxPct));
+      let ny = Math.max(8, Math.min(92, dragState.origY + dyPct));
+      if (gridSnap) {
+        nx = Math.round(nx / 2.5) * 2.5;
+        ny = Math.round(ny / 2.5) * 2.5;
+      }
+      customPlacements[dragState.id].x = Number(nx.toFixed(1));
+      customPlacements[dragState.id].y = Number(ny.toFixed(1));
+      applyCustomPlacements();
+    });
+
+    function endDrag(event) {
+      if (dragState && dragState.pointerId === event.pointerId) {
+        dragState = null;
+        savePlaceState();
+      }
+    }
+    customStage.addEventListener('pointerup', endDrag);
+    customStage.addEventListener('pointercancel', endDrag);
+
+    // Specs UI wiring
+    function applySpecsToUI() {
+      document.documentElement.style.setProperty('--pad-opacity', String(specs.opacity));
+      hintbar.classList.toggle('hidden', !specs.showHintbar);
+
+      document.getElementById('lsDead').value = specs.leftDeadzone;
+      document.getElementById('lsDeadLbl').textContent = Math.round(specs.leftDeadzone * 100) + '%';
+      document.getElementById('lsSens').value = specs.leftSens;
+      document.getElementById('lsSensLbl').textContent = Number(specs.leftSens).toFixed(2) + 'x';
+      document.getElementById('lsCurve').value = specs.leftCurve;
+      document.getElementById('lsDynamic').checked = specs.leftDynamic;
+      document.getElementById('lsInvertY').checked = specs.leftInvertY;
+
+      document.getElementById('rsDead').value = specs.rightDeadzone;
+      document.getElementById('rsDeadLbl').textContent = Math.round(specs.rightDeadzone * 100) + '%';
+      document.getElementById('rsSens').value = specs.rightSens;
+      document.getElementById('rsSensLbl').textContent = Number(specs.rightSens).toFixed(2) + 'x';
+      document.getElementById('rsCurve').value = specs.rightCurve;
+      document.getElementById('rsDynamic').checked = specs.rightDynamic;
+      document.getElementById('rsInvertY').checked = specs.rightInvertY;
+
+      document.getElementById('dpadSlide').checked = specs.dpadSlide;
+      document.getElementById('triggerMode').value = specs.triggerMode;
+      document.getElementById('padOpacity').value = specs.opacity;
+      document.getElementById('opacityLbl').textContent = Math.round(specs.opacity * 100) + '%';
+      document.getElementById('hapticLevel').value = String(specs.haptic);
+      document.getElementById('rumbleSync').checked = specs.rumbleSync;
+      document.getElementById('showHintbar').checked = specs.showHintbar;
+    }
+
+    function bindSpec(id, prop, transform = v => v) {
+      const el = document.getElementById(id);
+      el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', () => {
+        specs[prop] = transform(el.type === 'checkbox' ? el.checked : el.value);
+        saveJson('duckypad.specs.v2', specs);
+        applySpecsToUI();
+      });
+    }
+    bindSpec('lsDead', 'leftDeadzone', Number);
+    bindSpec('lsSens', 'leftSens', Number);
+    bindSpec('lsCurve', 'leftCurve');
+    bindSpec('lsDynamic', 'leftDynamic', Boolean);
+    bindSpec('lsInvertY', 'leftInvertY', Boolean);
+    bindSpec('rsDead', 'rightDeadzone', Number);
+    bindSpec('rsSens', 'rightSens', Number);
+    bindSpec('rsCurve', 'rightCurve');
+    bindSpec('rsDynamic', 'rightDynamic', Boolean);
+    bindSpec('rsInvertY', 'rightInvertY', Boolean);
+    bindSpec('dpadSlide', 'dpadSlide', Boolean);
+    bindSpec('triggerMode', 'triggerMode');
+    bindSpec('padOpacity', 'opacity', Number);
+    bindSpec('hapticLevel', 'haptic', Number);
+    bindSpec('rumbleSync', 'rumbleSync', Boolean);
+    bindSpec('showHintbar', 'showHintbar', Boolean);
+
+    specsBtn.addEventListener('click', () => {
+      applySpecsToUI();
+      specsModal.classList.add('visible');
+    });
+    document.getElementById('closeSpecsBtn').addEventListener('click', () => specsModal.classList.remove('visible'));
+    document.getElementById('resetSpecsBtn').addEventListener('click', () => {
+      specs = Object.assign({}, DEFAULT_SPECS);
+      saveJson('duckypad.specs.v2', specs);
+      applySpecsToUI();
+    });
+    specsModal.addEventListener('click', e => {
+      if (e.target === specsModal) specsModal.classList.remove('visible');
+    });
+
+    // D-pad 8-way slide handler
+    function updateDpadFromPointer(padEl, pointerId, clientX, clientY) {
+      const rect = padEl.getBoundingClientRect();
+      const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = ((clientY - rect.top) / rect.height) * 2 - 1;
+      const next = new Set();
+      if (Math.hypot(nx, ny) >= 0.22) {
+        if (ny < -0.28) next.add('dpadUp');
+        if (ny > 0.28) next.add('dpadDown');
+        if (nx < -0.28) next.add('dpadLeft');
+        if (nx > 0.28) next.add('dpadRight');
+      }
+      dpadPointers.set(pointerId, next);
+      syncDpadAggregate();
+    }
+
+    function syncDpadAggregate() {
+      const combined = new Set();
+      for (const s of dpadPointers.values()) for (const dir of s) combined.add(dir);
+      ['dpadUp', 'dpadDown', 'dpadLeft', 'dpadRight'].forEach(dir => {
+        if (combined.has(dir)) press(dir, true);
+        else press(dir, false);
+      });
+    }
+
+    document.querySelectorAll('[data-dpad-pad]').forEach(padEl => {
+      padEl.addEventListener('pointerdown', event => {
+        if (editMode || !paired || !specs.dpadSlide) return;
+        event.preventDefault();
+        try { padEl.setPointerCapture(event.pointerId); } catch (_) {}
+        updateDpadFromPointer(padEl, event.pointerId, event.clientX, event.clientY);
+      });
+      padEl.addEventListener('pointermove', event => {
+        if (!dpadPointers.has(event.pointerId) || !specs.dpadSlide) return;
+        event.preventDefault();
+        updateDpadFromPointer(padEl, event.pointerId, event.clientX, event.clientY);
+      });
+      const release = event => {
+        if (!dpadPointers.has(event.pointerId)) return;
+        dpadPointers.delete(event.pointerId);
+        syncDpadAggregate();
+      };
+      padEl.addEventListener('pointerup', release);
+      padEl.addEventListener('pointercancel', release);
+      padEl.addEventListener('lostpointercapture', release);
+    });
+
+    // Regular Buttons & Analog Slide Triggers
     document.querySelectorAll('[data-control]').forEach(button => {
       const control = button.dataset.control;
+      const isDpad = control.startsWith('dpad');
+      const isTrigger = control === 'l2' || control === 'r2';
+
       const releasePointer = event => {
+        if (triggerPointers.has(event.pointerId)) {
+          const info = triggerPointers.get(event.pointerId);
+          if (info.control === control) {
+            triggerPointers.delete(event.pointerId);
+            setAnalogTrigger(control, 0);
+          }
+          return;
+        }
         if (activePointers.get(event.pointerId) !== control) return;
         activePointers.delete(event.pointerId);
-        if (![...activePointers.values()].includes(control))
-          press(control, false);
+        if (![...activePointers.values()].includes(control)) press(control, false);
       };
 
       button.addEventListener('pointerdown', event => {
-        if (!paired || activePointers.has(event.pointerId)) return;
+        if (editMode || !paired) return;
+        if (isDpad && specs.dpadSlide) return; // Handled by 8-way pad container
         event.preventDefault();
+        try { button.setPointerCapture(event.pointerId); } catch (_) {}
+        if (isTrigger && specs.triggerMode === 'analog') {
+          const rect = button.getBoundingClientRect();
+          const val = 1 - Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+          triggerPointers.set(event.pointerId, { control, rect });
+          setAnalogTrigger(control, Math.max(0.15, val));
+          return;
+        }
+        if (activePointers.has(event.pointerId)) return;
         const wasHeld = activeControls.has(control);
         activePointers.set(event.pointerId, control);
-        try { button.setPointerCapture(event.pointerId); } catch (_) {}
         if (!wasHeld) press(control, true);
       });
-      button.addEventListener('pointerup', event => {
-        event.preventDefault();
-        releasePointer(event);
+
+      button.addEventListener('pointermove', event => {
+        if (!isTrigger || specs.triggerMode !== 'analog') return;
+        const info = triggerPointers.get(event.pointerId);
+        if (!info || info.control !== control) return;
+        const val = 1 - Math.max(0, Math.min(1, (event.clientY - info.rect.top) / info.rect.height));
+        setAnalogTrigger(control, val);
       });
-      button.addEventListener('pointercancel', event => {
-        event.preventDefault();
-        releasePointer(event);
-      });
-      button.addEventListener('lostpointercapture', event => releasePointer(event));
+
+      button.addEventListener('pointerup', event => { event.preventDefault(); releasePointer(event); });
+      button.addEventListener('pointercancel', event => { event.preventDefault(); releasePointer(event); });
+      button.addEventListener('lostpointercapture', releasePointer);
       button.addEventListener('contextmenu', event => event.preventDefault());
     });
 
-    function updateStick(stick, event) {
-      const rect = stick.element.getBoundingClientRect();
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
-      const radius = rect.width * .35;
-      let x = (event.clientX - centerX) / radius;
-      let y = (event.clientY - centerY) / radius;
-      const magnitude = Math.hypot(x, y);
-      if (magnitude > 1) { x /= magnitude; y /= magnitude; }
-      stick.knob.style.transform =
-        'translate(' + (x * radius * .68) + 'px, ' + (y * radius * .68) + 'px)';
-      if (Math.abs(x - stick.lastX) < 0.0035 && Math.abs(y - stick.lastY) < 0.0035) return;
-      stick.lastX = x;
-      stick.lastY = y;
-      send({ type: 'stick', stick: stick === sticks.left ? 'left' : 'right', x, y: -y });
+    // Analog Sticks with Specs (deadzone, curve, sensitivity, floating origin, invertY)
+    function shapeAxis(raw, deadzone, sens, curve) {
+      const abs = Math.abs(raw);
+      if (abs <= deadzone) return 0;
+      let norm = (abs - deadzone) / Math.max(0.01, 1 - deadzone);
+      if (curve === 'smooth') norm = norm * norm;
+      else if (curve === 'aggressive') norm = Math.sqrt(norm);
+      const scaled = Math.min(1, norm * sens);
+      return raw < 0 ? -scaled : scaled;
     }
 
-    function resetStick(stick, event) {
+    function updateStick(name, clientX, clientY) {
+      const st = stickState[name];
+      const dz = name === 'left' ? specs.leftDeadzone : specs.rightDeadzone;
+      const sens = name === 'left' ? specs.leftSens : specs.rightSens;
+      const curve = name === 'left' ? specs.leftCurve : specs.rightCurve;
+      const invY = name === 'left' ? specs.leftInvertY : specs.rightInvertY;
+
+      let rx = (clientX - st.originX) / st.radius;
+      let ry = (clientY - st.originY) / st.radius;
+      const rawMag = Math.hypot(rx, ry);
+      if (rawMag > 1) { rx /= rawMag; ry /= rawMag; }
+
+      const visualX = rx * st.radius * .68;
+      const visualY = ry * st.radius * .68;
+      for (const view of stickGroups[name]) {
+        if (view.knob) view.knob.style.transform = 'translate(' + visualX + 'px, ' + visualY + 'px)';
+      }
+
+      const mag = Math.hypot(rx, ry);
+      let outX = 0, outY = 0;
+      if (mag > dz) {
+        const shapedMag = shapeAxis(mag, dz, sens, curve);
+        outX = (rx / mag) * shapedMag;
+        outY = (-ry / mag) * shapedMag * (invY ? -1 : 1);
+      }
+
+      if (Math.abs(outX - st.lastX) < 0.0035 && Math.abs(outY - st.lastY) < 0.0035) return;
+      st.lastX = outX;
+      st.lastY = outY;
+      send({ type: 'stick', stick: name, x: outX, y: outY });
+    }
+
+    function resetStick(name, event) {
       if (event) event.preventDefault();
-      if (paired && (stick.lastX !== 0 || stick.lastY !== 0))
-        send({ type: 'stick', stick: stick === sticks.left ? 'left' : 'right', x: 0, y: 0 });
-      stick.lastX = 0;
-      stick.lastY = 0;
-      stick.pointerId = null;
-      stick.knob.style.transform = 'translate(0px, 0px)';
+      const st = stickState[name];
+      if (paired && (st.lastX !== 0 || st.lastY !== 0))
+        send({ type: 'stick', stick: name, x: 0, y: 0 });
+      st.lastX = 0;
+      st.lastY = 0;
+      st.pointerId = null;
+      for (const view of stickGroups[name]) {
+        if (view.knob) view.knob.style.transform = 'translate(0px, 0px)';
+      }
     }
 
-    function attachStick(stick) {
-      const element = stick.element;
+    function attachStickElement(name, element) {
       element.addEventListener('pointerdown', event => {
-        if (!paired || stick.pointerId !== null) return;
+        if (editMode || !paired || stickState[name].pointerId !== null) return;
         event.preventDefault();
-        stick.pointerId = event.pointerId;
+        const rect = element.getBoundingClientRect();
+        const st = stickState[name];
+        const dynamic = name === 'left' ? specs.leftDynamic : specs.rightDynamic;
+        st.pointerId = event.pointerId;
+        st.radius = rect.width * .35;
+        st.originX = dynamic ? event.clientX : rect.left + rect.width / 2;
+        st.originY = dynamic ? event.clientY : rect.top + rect.height / 2;
         try { element.setPointerCapture(event.pointerId); } catch (_) {}
-        updateStick(stick, event);
+        updateStick(name, event.clientX, event.clientY);
       });
       element.addEventListener('pointermove', event => {
-        if (stick.pointerId === event.pointerId && paired) updateStick(stick, event);
+        if (stickState[name].pointerId === event.pointerId && paired && !editMode)
+          updateStick(name, event.clientX, event.clientY);
       });
-      element.addEventListener('pointerup', event => {
-        if (stick.pointerId === event.pointerId) resetStick(stick, event);
-      });
-      element.addEventListener('pointercancel', event => {
-        if (stick.pointerId === event.pointerId) resetStick(stick, event);
-      });
-      element.addEventListener('lostpointercapture', event => {
-        if (stick.pointerId === event.pointerId) resetStick(stick);
+      const end = event => {
+        if (stickState[name].pointerId === event.pointerId) resetStick(name, event);
+      };
+      element.addEventListener('pointerup', end);
+      element.addEventListener('pointercancel', end);
+      element.addEventListener('lostpointercapture', () => {
+        if (stickState[name].pointerId !== null) resetStick(name);
       });
       element.addEventListener('contextmenu', event => event.preventDefault());
     }
 
-    Object.values(sticks).forEach(attachStick);
+    stickGroups.left.forEach(v => attachStickElement('left', v.element));
+    stickGroups.right.forEach(v => attachStickElement('right', v.element));
+
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { releaseAll(); resetAllSticks(); }
     });
     window.addEventListener('blur', () => { releaseAll(); resetAllSticks(); });
+
+    setProfile(profile, false);
     setLayout(layout);
+    applySpecsToUI();
   </script>
 </body>
 </html>
