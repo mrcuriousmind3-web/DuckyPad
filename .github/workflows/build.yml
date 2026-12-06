@@ -6,6 +6,9 @@ on:
       - main
     tags:
       - "v*"
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -18,10 +21,12 @@ jobs:
     steps:
       - name: Download source snapshot
         shell: pwsh
+        env:
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           $archive = Join-Path $env:RUNNER_TEMP "DuckyPad-source.zip"
           $extract = Join-Path $env:RUNNER_TEMP "DuckyPad-source"
-          Invoke-WebRequest -Uri "https://codeload.github.com/mrcuriousmind3-web/DuckyPad/zip/$env:GITHUB_SHA" -OutFile $archive
+          Invoke-WebRequest -Uri "https://codeload.github.com/mrcuriousmind3-web/DuckyPad/zip/$env:SOURCE_SHA" -OutFile $archive
           Expand-Archive -Path $archive -DestinationPath $extract -Force
           $sourceRoot = Get-ChildItem -Path $extract -Directory | Select-Object -First 1
           if (-not $sourceRoot) { throw "Could not find the extracted DuckyPad source folder." }
@@ -78,7 +83,7 @@ jobs:
           retention-days: 30
 
       - name: Publish latest download release
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
