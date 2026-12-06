@@ -1,4 +1,4 @@
-name: Build DuckyPad Android APK
+name: Build DuckyPad Android & TV APKs
 
 on:
   push:
@@ -6,6 +6,15 @@ on:
       - main
     paths:
       - "android/**"
+      - "wwwroot/**"
+      - ".github/workflows/android.yml"
+      - "docs/apple-touch-icon.png"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "android/**"
+      - "wwwroot/**"
       - ".github/workflows/android.yml"
       - "docs/apple-touch-icon.png"
   workflow_dispatch:
@@ -15,13 +24,15 @@ permissions:
 
 jobs:
   build-android:
-    name: Build installable Android APK
+    name: Build Mobile & Android TV APKs
     runs-on: ubuntu-latest
     steps:
       - name: Download source snapshot
         shell: bash
+        env:
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          curl -fsSL "https://codeload.github.com/mrcuriousmind3-web/DuckyPad/zip/${GITHUB_SHA}" -o source.zip
+          curl -fsSL "https://codeload.github.com/mrcuriousmind3-web/DuckyPad/zip/${SOURCE_SHA}" -o source.zip
           unzip -q source.zip -d source
           source_dir="$(find source -mindepth 1 -maxdepth 1 -type d | head -n 1)"
           test -n "$source_dir"
@@ -52,17 +63,23 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build APK
+      - name: Build Mobile and TV APKs
         working-directory: android
-        run: gradle --no-daemon --stacktrace :app:assembleDebug
+        run: gradle --no-daemon --stacktrace :app:assembleDebug :tv:assembleDebug
 
-      - name: Prepare downloadable APK
+      - name: Prepare downloadable APKs
         run: |
           mkdir -p dist
-          cp android/app/build/outputs/apk/debug/app-debug.apk dist/DuckyPad-Android.apk
+          MOBILE_APK="$(find android/app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -n 1)"
+          TV_APK="$(find android/tv/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -n 1)"
+          test -n "$MOBILE_APK"
+          test -n "$TV_APK"
+          cp "$MOBILE_APK" dist/DuckyPad-Android.apk
           sha256sum dist/DuckyPad-Android.apk > dist/DuckyPad-Android.apk.sha256
+          cp "$TV_APK" dist/DuckyPad-TV.apk
+          sha256sum dist/DuckyPad-TV.apk > dist/DuckyPad-TV.apk.sha256
 
-      - name: Upload APK artifact
+      - name: Upload Mobile APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: DuckyPad-Android
@@ -72,7 +89,18 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish Android download
+      - name: Upload TV APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DuckyPad-TV
+          path: |
+            dist/DuckyPad-TV.apk
+            dist/DuckyPad-TV.apk.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish Mobile Android download
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
@@ -83,3 +111,16 @@ jobs:
           files: |
             dist/DuckyPad-Android.apk
             dist/DuckyPad-Android.apk.sha256
+
+      - name: Publish Android TV download
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: tv-latest
+          target_commitish: main
+          name: DuckyPad TV — Latest (Wi-Fi Only)
+          make_latest: false
+          overwrite_files: true
+          files: |
+            dist/DuckyPad-TV.apk
+            dist/DuckyPad-TV.apk.sha256
