@@ -16,7 +16,10 @@ data class DiscoveredHost(
     val port: Int,
     val label: String,
     val usb: Boolean,
-    val wifiOnly: Boolean
+    val wifiOnly: Boolean,
+    val maxPlayers: Int = 2,
+    val p1Connected: Boolean = false,
+    val p2Connected: Boolean = false
 )
 
 object LanScanner {
@@ -54,6 +57,9 @@ object LanScanner {
                     val name = json.optString("name", platform.uppercase())
                     val port = json.optInt("port", 47821)
                     val wifiOnly = json.optBoolean("wifiOnly", platform == "tv")
+                    val maxPlayers = json.optInt("maxPlayers", if (platform == "tv") 1 else 2)
+                    val p1Connected = json.optBoolean("p1Connected", false)
+                    val p2Connected = json.optBoolean("p2Connected", false)
                     val senderIp = packet.address?.hostAddress ?: continue
                     val arr = json.optJSONArray("addresses")
 
@@ -66,14 +72,23 @@ object LanScanner {
                             val label = entry.optString("label", "Wi-Fi")
                             val usb = entry.optBoolean("usb", false)
                             if (wifiOnly && usb) continue
-                            found["$ip:$port"] = DiscoveredHost(platform, name, ip, port, label, usb, wifiOnly)
+                            found["$ip:$port"] = DiscoveredHost(
+                                platform, name, ip, port, label, usb, wifiOnly,
+                                maxPlayers, p1Connected, p2Connected
+                            )
                             addedFromReply = true
                         }
                         if (!addedFromReply) {
-                            found["$senderIp:$port"] = DiscoveredHost(platform, name, senderIp, port, "Wi-Fi", false, wifiOnly)
+                            found["$senderIp:$port"] = DiscoveredHost(
+                                platform, name, senderIp, port, "Wi-Fi", false, wifiOnly,
+                                maxPlayers, p1Connected, p2Connected
+                            )
                         }
                     } else {
-                        found["$senderIp:$port"] = DiscoveredHost(platform, name, senderIp, port, "Wi-Fi", false, wifiOnly)
+                        found["$senderIp:$port"] = DiscoveredHost(
+                            platform, name, senderIp, port, "Wi-Fi", false, wifiOnly,
+                            maxPlayers, p1Connected, p2Connected
+                        )
                     }
                 } catch (_: SocketTimeoutException) {
                     // Continue waiting until total scan deadline expires.

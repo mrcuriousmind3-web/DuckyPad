@@ -50,6 +50,9 @@ class MainActivity : Activity() {
     private var connected = false
     private var hasPairedCurrentSession = false
     private var connectionMode = "wifi"
+    private var preferredSlot = 0
+    private var currentAssignedSlot = 1
+    private var currentMaxPlayers = 2
     private var manualDisconnect = false
     private var activeAddress = ""
     private var activePin = ""
@@ -125,7 +128,6 @@ class MainActivity : Activity() {
             )
         }
 
-        // Top Brand Strip
         val topStrip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -149,7 +151,6 @@ class MainActivity : Activity() {
         topStrip.addView(themeTag)
         root.addView(topStrip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
-        // Illustrated Mascot Hero Card
         val heroCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(8), dp(12), dp(14))
@@ -183,7 +184,6 @@ class MainActivity : Activity() {
             }
         )
 
-        // Two Illustrated Quick Studio Action Tiles
         val studioRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -219,7 +219,6 @@ class MainActivity : Activity() {
             }
         )
 
-        // Status / Error Banner (if any)
         if (message != null) {
             val alertBanner = TextView(this).apply {
                 text = "⚠  $message"
@@ -236,7 +235,6 @@ class MainActivity : Activity() {
             )
         }
 
-        // Main Pairing Card
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(16), dp(16), dp(16))
@@ -373,6 +371,49 @@ class MainActivity : Activity() {
         }
         panel.addView(pinInput, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(50)).apply { topMargin = dp(10) })
 
+        preferredSlot = ControllerConfigStore.loadPreferredSlot(this)
+        val slotRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val autoSlotBtn = Button(this).apply {
+            text = "AUTO SLOT"
+            isAllCaps = false
+            textSize = 11.5f
+            typeface = Typeface.DEFAULT_BOLD
+        }
+        val p1SlotBtn = Button(this).apply {
+            text = "PLAYER 1"
+            isAllCaps = false
+            textSize = 11.5f
+            typeface = Typeface.DEFAULT_BOLD
+        }
+        val p2SlotBtn = Button(this).apply {
+            text = "PLAYER 2"
+            isAllCaps = false
+            textSize = 11.5f
+            typeface = Typeface.DEFAULT_BOLD
+        }
+        fun selectPreferredSlot(slot: Int) {
+            preferredSlot = slot.coerceIn(0, 2)
+            ControllerConfigStore.savePreferredSlot(this, preferredSlot)
+            val p2Accent = Color.rgb(96, 206, 255)
+            autoSlotBtn.background = rounded(if (preferredSlot == 0) theme.accent else theme.controlBottom, 10, if (preferredSlot == 0) theme.accent else theme.chassisRim)
+            p1SlotBtn.background = rounded(if (preferredSlot == 1) theme.accent else theme.controlBottom, 10, if (preferredSlot == 1) theme.accent else theme.chassisRim)
+            p2SlotBtn.background = rounded(if (preferredSlot == 2) p2Accent else theme.controlBottom, 10, if (preferredSlot == 2) p2Accent else theme.chassisRim)
+            autoSlotBtn.setTextColor(if (preferredSlot == 0) Color.rgb(24, 30, 44) else theme.ink)
+            p1SlotBtn.setTextColor(if (preferredSlot == 1) Color.rgb(24, 30, 44) else theme.ink)
+            p2SlotBtn.setTextColor(if (preferredSlot == 2) Color.rgb(24, 30, 44) else p2Accent)
+        }
+        autoSlotBtn.setOnClickListener { selectPreferredSlot(0) }
+        p1SlotBtn.setOnClickListener { selectPreferredSlot(1) }
+        p2SlotBtn.setOnClickListener { selectPreferredSlot(2) }
+        slotRow.addView(autoSlotBtn, LinearLayout.LayoutParams(0, dp(38), 1f).apply { rightMargin = dp(4) })
+        slotRow.addView(p1SlotBtn, LinearLayout.LayoutParams(0, dp(38), 1f).apply { rightMargin = dp(4) })
+        slotRow.addView(p2SlotBtn, LinearLayout.LayoutParams(0, dp(38), 1f))
+        panel.addView(slotRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(40)).apply { topMargin = dp(10) })
+        selectPreferredSlot(preferredSlot)
+
         val connectButton = Button(this).apply {
             text = "CONNECT & PLAY"
             isAllCaps = false
@@ -392,7 +433,6 @@ class MainActivity : Activity() {
             } else false
         }
 
-        // Nearby Auto-Discovered Devices Card + Recent Hosts
         val discoverPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(14), dp(16), dp(14))
@@ -492,8 +532,20 @@ class MainActivity : Activity() {
                         scanStatus.text = "Tap any discovered host below to auto-fill:"
                         for (host in hosts) {
                             val icon = if (host.platform == "tv") "📺" else "🖥️"
-                            val desc = if (host.platform == "tv") "Android TV · Wi-Fi only · ${host.ip}:${host.port}"
-                            else "Windows PC · ${host.label} · ${host.ip}:${host.port}"
+                            val desc = if (host.platform == "tv") {
+                                "Android TV · Wi-Fi only · ${host.ip}:${host.port}"
+                            } else {
+                                val slots = buildList<String> {
+                                    if (host.p1Connected) add("P1")
+                                    if (host.p2Connected) add("P2")
+                                }
+                                val slotNote = if (host.maxPlayers > 1) {
+                                    if (slots.isEmpty()) "0/2 open" else "${slots.size}/2 (${slots.joinToString("+")})"
+                                } else {
+                                    if (host.p1Connected) "1P Busy" else "1P Open"
+                                }
+                                "Windows PC · ${host.label} · $slotNote · ${host.ip}:${host.port}"
+                            }
                             val mode = if (host.usb && !host.wifiOnly) "usb" else "wifi"
                             addHostTile(icon, host.name, desc, "${host.ip}:${host.port}", mode, host.name, host.platform)
                         }
@@ -505,7 +557,7 @@ class MainActivity : Activity() {
         triggerScan()
 
         val footerNote = TextView(this).apply {
-            text = "DuckyPad Mobile v2.1 · Zero telemetry · PC & TV Gamepad"
+            text = "DuckyPad Mobile v2.2 · Zero telemetry · 2P Multi-Control"
             textSize = 11f
             setTextColor(theme.muted)
             gravity = Gravity.CENTER
@@ -619,7 +671,16 @@ class MainActivity : Activity() {
         socket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 if (socket !== webSocket) return
-                webSocket.send(JSONObject().put("type", "pair").put("pin", pin).put("client", "android").toString())
+                val deviceId = ControllerConfigStore.getOrCreateDeviceId(this@MainActivity)
+                webSocket.send(
+                    JSONObject()
+                        .put("type", "pair")
+                        .put("pin", pin)
+                        .put("client", "android")
+                        .put("player", preferredSlot)
+                        .put("deviceId", deviceId)
+                        .toString()
+                )
             }
 
             override fun onMessage(webSocket: WebSocket, textMessage: String) {
@@ -634,19 +695,36 @@ class MainActivity : Activity() {
                         val host = message.optString("host", activeHostPlatform)
                         val hostName = message.optString("hostName", activeHostName.ifBlank { address })
                         val wifiOnly = message.optBoolean("wifiOnly", false)
+                        val assignedSlot = message.optInt("player", 1).coerceIn(1, 2)
+                        val maxPlayers = message.optInt("maxPlayers", if (wifiOnly) 1 else 2).coerceIn(1, 2)
+                        currentAssignedSlot = assignedSlot
+                        currentMaxPlayers = maxPlayers
                         ControllerConfigStore.recordRecentHost(
                             this@MainActivity,
                             RecentHost(hostName, address, host, if (wifiOnly) "wifi" else mode)
                         )
                         if (controllerView == null) {
-                            showController(ControllerConfigStore.loadProfile(this@MainActivity), host, wifiOnly)
+                            showController(ControllerConfigStore.loadProfile(this@MainActivity), host, wifiOnly, assignedSlot, maxPlayers)
                         } else {
                             controllerView?.setHostInfo(host, wifiOnly)
+                            controllerView?.setPlayerSlot(assignedSlot, maxPlayers)
                             controllerView?.setConnectionState(true, "CONNECTED")
                         }
                         send(JSONObject().put("type", "profile").put("profile", ControllerConfigStore.loadProfile(this@MainActivity)))
                         handler.removeCallbacks(heartbeat)
                         handler.postDelayed(heartbeat, 1000L)
+                    }
+                    "slot_assigned" -> runOnUiThread {
+                        if (socket !== webSocket) return@runOnUiThread
+                        val assignedSlot = message.optInt("player", currentAssignedSlot).coerceIn(1, 2)
+                        val maxPlayers = message.optInt("maxPlayers", currentMaxPlayers).coerceIn(1, 2)
+                        val changed = assignedSlot != currentAssignedSlot
+                        currentAssignedSlot = assignedSlot
+                        currentMaxPlayers = maxPlayers
+                        controllerView?.setPlayerSlot(assignedSlot, maxPlayers)
+                        if (changed) {
+                            Toast.makeText(this@MainActivity, "Now controlling Player $assignedSlot", Toast.LENGTH_SHORT).show()
+                        }
                     }
                     "pong" -> {
                         val id = message.optLong("id", -1L)
@@ -744,7 +822,13 @@ class MainActivity : Activity() {
         view.requestApplyInsets()
     }
 
-    private fun showController(initialProfile: String, hostPlatform: String, wifiOnly: Boolean) {
+    private fun showController(
+        initialProfile: String,
+        hostPlatform: String,
+        wifiOnly: Boolean,
+        assignedSlot: Int = 1,
+        maxPlayers: Int = 2
+    ) {
         val specs = ControllerConfigStore.loadSpecs(this)
         enterFullscreenLandscape(specs.keepScreenOn)
         val view = NativeGamepadView(
@@ -771,10 +855,15 @@ class MainActivity : Activity() {
             disconnect = {
                 disconnectSocket()
                 showConnectScreen()
+            },
+            onSwitchPlayer = {
+                val target = if (currentAssignedSlot == 1) 2 else 1
+                send(JSONObject().put("type", "switch_player").put("player", target))
             }
         ).also {
             it.setProfile(initialProfile)
             it.setHostInfo(hostPlatform, wifiOnly)
+            it.setPlayerSlot(assignedSlot, maxPlayers)
             it.setConnectionState(true, "CONNECTED")
         }
         attachInsets(view)

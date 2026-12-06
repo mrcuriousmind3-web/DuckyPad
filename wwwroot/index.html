@@ -71,6 +71,15 @@
     }
     .pill-btn.visible { display: inline-flex; }
     .pill-btn.active { background: var(--yellow); color: #20283a; border-color: var(--yellow); }
+    .pill-btn.p1 { color: var(--yellow); border-color: rgba(255,214,83,.45); background: rgba(255,214,83,.12); }
+    .pill-btn.p2 { color: #60ceff; border-color: rgba(96,206,255,.45); background: rgba(96,206,255,.12); }
+    .slot-picker { display: flex; gap: 6px; margin-top: 14px; }
+    .slot-btn {
+      flex: 1; border: 1px solid var(--line); background: #0d1729; color: var(--muted);
+      border-radius: 11px; padding: 9px 10px; font-size: 11px; font-weight: 850;
+    }
+    .slot-btn.active { background: var(--yellow); color: #20283a; border-color: var(--yellow); }
+    .slot-btn[data-slot="2"].active { background: #60ceff; color: #0b1424; border-color: #60ceff; }
     .panel { border: 1px solid var(--line); background: linear-gradient(145deg, rgba(25, 39, 64, .97), rgba(16, 26, 44, .97)); border-radius: 22px; box-shadow: var(--shadow); }
     .pair-screen { max-width: 520px; margin: 5vh auto 0; padding: 28px; }
     .eyebrow { color: var(--yellow); font-size: 10px; font-weight: 900; letter-spacing: .17em; text-transform: uppercase; }
@@ -330,6 +339,7 @@
         </div>
       </div>
       <div class="top-actions">
+        <button type="button" class="pill-btn p1" id="playerBadgeBtn" title="Switch Player 1 / Player 2">P1 ⇄</button>
         <button type="button" class="pill-btn" id="editPlaceBtn">✎ Place</button>
         <button type="button" class="pill-btn" id="specsBtn">⚙ Specs</button>
         <div class="live-pill" id="livePill"><span class="dot"></span><span id="liveText">Not paired</span><span class="rtt-sep">·</span><span class="rtt" id="latencyText">NET —</span></div>
@@ -339,7 +349,12 @@
     <section class="pair-screen panel" id="pairScreen">
       <div class="eyebrow">QUACK. CONNECT. PLAY.</div>
       <h1>Ready player one?</h1>
-      <p class="sub">Turn this phone or tablet into a wireless controller for your Windows PC or Android TV over Wi-Fi. Enter the six-digit PIN shown on your screen.</p>
+      <p class="sub">Turn this phone or tablet into a wireless controller for your Windows PC or Android TV over Wi-Fi. Supports 2 players together on Windows PC.</p>
+      <div class="slot-picker" role="group" aria-label="Player controller slot">
+        <button type="button" class="slot-btn active" data-slot="0">Auto Slot</button>
+        <button type="button" class="slot-btn" data-slot="1">Player 1</button>
+        <button type="button" class="slot-btn" data-slot="2">Player 2</button>
+      </div>
       <form class="pair-form" id="pairForm">
         <input id="pinInput" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" aria-label="Six digit pairing PIN" required>
         <button class="primary" type="submit">Connect</button>
@@ -638,6 +653,34 @@
     let socket = null;
     let paired = false;
     let hostType = 'windows';
+    let preferredSlot = Number(loadJson('duckypad.slotPref.v1', 0)) || 0;
+    let assignedSlot = 1;
+    let maxPlayers = 2;
+    let deviceId = loadJson('duckypad.deviceId.v1', null);
+    if (!deviceId) {
+      deviceId = (crypto.randomUUID ? crypto.randomUUID() : 'web-' + Math.random().toString(36).slice(2) + Date.now());
+      saveJson('duckypad.deviceId.v1', deviceId);
+    }
+    const playerBadgeBtn = document.getElementById('playerBadgeBtn');
+    const slotButtons = Array.from(document.querySelectorAll('.slot-btn'));
+    function updateSlotPickerUI() {
+      slotButtons.forEach(btn => btn.classList.toggle('active', Number(btn.dataset.slot) === preferredSlot));
+    }
+    slotButtons.forEach(btn => btn.addEventListener('click', () => {
+      preferredSlot = Number(btn.dataset.slot) || 0;
+      saveJson('duckypad.slotPref.v1', preferredSlot);
+      updateSlotPickerUI();
+    }));
+    updateSlotPickerUI();
+    function updatePlayerBadge() {
+      playerBadgeBtn.classList.remove('p1', 'p2');
+      playerBadgeBtn.classList.add(assignedSlot === 2 ? 'p2' : 'p1');
+      playerBadgeBtn.textContent = maxPlayers > 1 ? ('P' + assignedSlot + ' ⇄') : ('P' + assignedSlot);
+    }
+    playerBadgeBtn.addEventListener('click', () => {
+      if (!paired || maxPlayers <= 1) return;
+      send({ type: 'switch_player', player: assignedSlot === 1 ? 2 : 1 });
+    });
     let profile = loadJson('duckypad.profile.v2', 'pc');
     const isIPad = /iPad/.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -783,7 +826,7 @@
       connection.addEventListener('open', () => {
         window.clearTimeout(connectTimeout);
         if (socket === connection)
-          connection.send(JSON.stringify({ type: 'pair', pin: currentPin, client: 'web' }));
+          connection.send(JSON.stringify({ type: 'pair', pin: currentPin, client: 'web', player: preferredSlot, deviceId }));
       });
 
       connection.addEventListener('message', event => {
@@ -812,22 +855,34 @@
           paired = true;
           hasPaired = true;
           hostType = data.host || 'windows';
+          assignedSlot = Number(data.player) || 1;
+          maxPlayers = Number(data.maxPlayers) || (hostType === 'tv' ? 1 : 2);
           reconnectDelay = 400;
           startLatencyMonitor();
           pairScreen.style.display = 'none';
           controller.classList.add('visible');
+          playerBadgeBtn.classList.add('visible');
+          updatePlayerBadge();
           editPlaceBtn.classList.add('visible');
           specsBtn.classList.add('visible');
           pairError.textContent = '';
-          setStatus(true, hostType === 'tv' ? 'TV Wi-Fi' : 'Connected');
+          setStatus(true, hostType === 'tv' ? 'TV Wi-Fi' : ('Player ' + assignedSlot));
           setProfile(profile, true);
           setLayout(layout);
           applySpecsToUI();
           if (hostType === 'tv') {
             hintbar.textContent = 'Connected to Android TV over Wi-Fi. Use Gamepad IME on your TV to send inputs to games.';
           } else if (!data.gamepadReady) {
-            hintbar.textContent = 'Paired, but ViGEmBus driver is not ready on Windows. Click Install driver in DuckyPad.exe.';
+            hintbar.textContent = 'Paired as Player ' + assignedSlot + ', but ViGEmBus driver is not ready on Windows. Click Install driver in DuckyPad.exe.';
+          } else {
+            hintbar.textContent = 'Player ' + assignedSlot + ' Xbox 360 controller active' + (maxPlayers > 1 ? ' (2-Player ready).' : '.');
           }
+        } else if (data.type === 'slot_assigned') {
+          assignedSlot = Number(data.player) || assignedSlot;
+          maxPlayers = Number(data.maxPlayers) || maxPlayers;
+          updatePlayerBadge();
+          setStatus(true, hostType === 'tv' ? 'TV Wi-Fi' : ('Player ' + assignedSlot));
+          hintbar.textContent = 'Now controlling Player ' + assignedSlot + (maxPlayers > 1 ? ' (Xbox 360 #' + assignedSlot + ').' : '.');
         } else if (data.type === 'error') {
           pairingRejected = true;
           currentPin = '';
@@ -847,6 +902,7 @@
 
         if (pairingRejected) {
           controller.classList.remove('visible');
+          playerBadgeBtn.classList.remove('visible');
           editPlaceBtn.classList.remove('visible');
           specsBtn.classList.remove('visible');
           pairScreen.style.display = 'block';
@@ -1281,7 +1337,7 @@
       const invY = name === 'left' ? specs.leftInvertY : specs.rightInvertY;
 
       let rx = (clientX - st.originX) / st.radius;
-      let ry = (clientY - st.originY) / st.radius;
+      let ry = (st.originY - clientY) / st.radius;
       const rawMag = Math.hypot(rx, ry);
       if (rawMag > 1) { rx /= rawMag; ry /= rawMag; }
 

@@ -33,11 +33,18 @@ internal readonly record struct GamepadSnapshot(
 /// </summary>
 internal sealed class VirtualGamepad : IDisposable
 {
+    private readonly int _playerNumber;
     private readonly object _sync = new();
     private ViGEmClient? _client;
     private IXbox360Controller? _pad;
-    private string _status = "Checking for the virtual gamepad driver…";
+    private string _status;
     private double _hostDeadzone = 0.02d;
+
+    public VirtualGamepad(int playerNumber = 1)
+    {
+        _playerNumber = Math.Clamp(playerNumber, 1, 4);
+        _status = $"Checking for virtual Xbox 360 #{_playerNumber} driver…";
+    }
 
     private bool _dpadUp, _dpadDown, _dpadLeft, _dpadRight;
     private bool _a, _b, _x, _y, _l1, _r1, _l3, _r3, _select, _start;
@@ -115,7 +122,7 @@ internal sealed class VirtualGamepad : IDisposable
 
                 _client = client;
                 _pad = pad;
-                _status = "Virtual Xbox 360 controller ready";
+                _status = $"Virtual Xbox 360 #{_playerNumber} ready";
                 return true;
             }
             catch (Exception ex)
@@ -129,7 +136,7 @@ internal sealed class VirtualGamepad : IDisposable
 
                 _status = ex is DllNotFoundException
                     ? "Gamepad client library could not be loaded. Reinstall DuckyPad."
-                    : "Virtual gamepad driver not detected. Install the driver included with DuckyPad.";
+                    : $"Virtual Xbox 360 #{_playerNumber} driver not detected. Install the driver included with DuckyPad.";
                 return false;
             }
         }
@@ -314,6 +321,16 @@ internal sealed class VirtualGamepad : IDisposable
         _l2 = _r2 = 0;
         _leftX = _leftY = _rightX = _rightY = 0d;
         _largeMotor = _smallMotor = 0;
+    }
+
+    public void Disconnect(string? reason = null)
+    {
+        lock (_sync)
+        {
+            ResetLocked();
+            DisconnectLocked();
+            _status = reason ?? $"Player {_playerNumber} controller disabled";
+        }
     }
 
     private void DisconnectLocked()

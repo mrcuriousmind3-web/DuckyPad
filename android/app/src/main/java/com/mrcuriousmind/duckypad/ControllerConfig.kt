@@ -227,6 +227,8 @@ object ControllerConfigStore {
     private const val KEY_PROFILE = "active_profile"
     private const val KEY_PLACE_PREFIX = "place_"
     private const val KEY_RECENT_HOSTS = "recent_hosts"
+    private const val KEY_PLAYER_SLOT = "preferred_player_slot"
+    private const val KEY_DEVICE_ID = "device_id"
 
     val controlTitles = linkedMapOf(
         "l2" to "L2 Trigger",
@@ -545,5 +547,23 @@ object ControllerConfigStore {
         }
         context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
             .edit().putString(KEY_RECENT_HOSTS, arr.toString()).apply()
+    }
+
+    fun loadPreferredSlot(context: Context): Int =
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+            .getInt(KEY_PLAYER_SLOT, 0).coerceIn(0, 2)
+
+    fun savePreferredSlot(context: Context, slot: Int) {
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+            .edit().putInt(KEY_PLAYER_SLOT, slot.coerceIn(0, 2)).apply()
+    }
+
+    fun getOrCreateDeviceId(context: Context): String {
+        val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val existing = prefs.getString(KEY_DEVICE_ID, null)
+        if (!existing.isNullOrBlank()) return existing
+        val created = java.util.UUID.randomUUID().toString()
+        prefs.edit().putString(KEY_DEVICE_ID, created).apply()
+        return created
     }
 }

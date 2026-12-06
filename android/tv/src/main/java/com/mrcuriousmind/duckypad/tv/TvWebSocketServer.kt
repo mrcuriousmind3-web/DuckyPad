@@ -150,6 +150,8 @@ class TvWebSocketServer(
                     .put("host", "tv")
                     .put("hostName", Build.MODEL ?: "Android TV")
                     .put("wifiOnly", true)
+                    .put("player", 1)
+                    .put("maxPlayers", 1)
                     .put("profile", TvHostState.activeProfile)
                     .put("gamepadReady", true)
                     .put("gamepadStatus", if (TvHostState.imeReady) "DuckyPad TV Gamepad active" else "Enable DuckyPad TV Keyboard in TV settings")
@@ -161,14 +163,14 @@ class TvWebSocketServer(
                 while (running && !socket.isClosed) {
                     val frame = readFrame(input) ?: break
                     when (frame.opcode) {
-                        0x8 -> { // Close
+                        0x8 -> {
                             sendCloseFrame(output, writeLock)
                             break
                         }
-                        0x9 -> { // Ping
+                        0x9 -> {
                             sendPongFrame(output, writeLock, frame.payload)
                         }
-                        0x1 -> { // Text
+                        0x1 -> {
                             val msg = String(frame.payload, StandardCharsets.UTF_8)
                             handleWsMessage(msg, output, writeLock)
                         }
@@ -237,6 +239,9 @@ class TvWebSocketServer(
                 .put("host", "tv")
                 .put("hostName", Build.MODEL ?: "Android TV")
                 .put("wifiOnly", true)
+                .put("maxPlayers", 1)
+                .put("p1Connected", TvHostState.isPhoneConnected)
+                .put("p2Connected", false)
                 .put("phoneConnected", TvHostState.isPhoneConnected)
                 .put("gamepadReady", TvHostState.imeReady)
                 .put("profile", TvHostState.activeProfile)

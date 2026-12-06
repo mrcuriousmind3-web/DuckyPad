@@ -61,13 +61,17 @@ internal sealed class DiscoveryBeacon : IDisposable
     private const string ProbePrefix = "DUCKYPAD_DISCOVER_V1";
 
     private readonly int _servicePort;
+    private readonly Func<(int MaxPlayers, bool P1Connected, bool P2Connected)>? _statusProvider;
     private readonly CancellationTokenSource _cts = new();
     private UdpClient? _udp;
     private Task? _listenTask;
 
-    public DiscoveryBeacon(int servicePort)
+    public DiscoveryBeacon(
+        int servicePort,
+        Func<(int MaxPlayers, bool P1Connected, bool P2Connected)>? statusProvider = null)
     {
         _servicePort = servicePort;
+        _statusProvider = statusProvider;
     }
 
     public void Start()
@@ -99,6 +103,7 @@ internal sealed class DiscoveryBeacon : IDisposable
                     continue;
 
                 var endpoints = NetworkAddresses.GetActiveEndpoints();
+                var slotState = _statusProvider?.Invoke() ?? (MaxPlayers: 2, P1Connected: false, P2Connected: false);
                 var payload = JsonSerializer.Serialize(new
                 {
                     app = "DuckyPad",
@@ -107,6 +112,9 @@ internal sealed class DiscoveryBeacon : IDisposable
                     name = Environment.MachineName,
                     port = _servicePort,
                     wifiOnly = false,
+                    maxPlayers = slotState.MaxPlayers,
+                    p1Connected = slotState.P1Connected,
+                    p2Connected = slotState.P2Connected,
                     addresses = endpoints.Select(e => new
                     {
                         label = e.Label,

@@ -41,7 +41,8 @@ class NativeGamepadView(
     private val sendProfile: (String) -> Unit,
     private val onOpenSpecs: () -> Unit,
     private val onPulseHaptic: (Int) -> Unit,
-    private val disconnect: () -> Unit
+    private val disconnect: () -> Unit,
+    private val onSwitchPlayer: (() -> Unit)? = null
 ) : View(context) {
 
     private data class ButtonTarget(val name: String, val rect: RectF, val label: String)
@@ -108,6 +109,8 @@ class NativeGamepadView(
     private var connected = true
     private var statusBadge = if (connectionMode == "usb") "USB" else "WI-FI"
     private var networkRtt = "NET —"
+    private var playerSlot = 1
+    private var maxPlayers = 2
     private var previewOnly = false
     private var rumbleGlow = 0f
 
@@ -127,6 +130,7 @@ class NativeGamepadView(
     private var heightDp = 0f
     private var playRect = RectF()
 
+    private var playerRect = RectF()
     private var profilePcRect = RectF()
     private var profilePsRect = RectF()
     private var profileNinRect = RectF()
@@ -185,6 +189,12 @@ class NativeGamepadView(
             connectionMode == "usb" -> "USB"
             else -> "WI-FI"
         }
+        invalidate()
+    }
+
+    fun setPlayerSlot(slot: Int, maxSlots: Int = 2) {
+        playerSlot = slot.coerceIn(1, 2)
+        maxPlayers = maxSlots.coerceIn(1, 2)
         invalidate()
     }
 
@@ -303,6 +313,25 @@ class NativeGamepadView(
         val compact = widthDp < 650f || specs.compactHud
         if (!compact) {
             drawText(canvas, "DUCKYPAD", leftX + 32f, cy + 4.5f, 13f, theme.ink, true, Paint.Align.LEFT)
+        }
+
+        if (!previewOnly) {
+            val badgeLeft = leftX + (if (compact) 30f else 112f)
+            val badgeW = if (maxPlayers > 1) 44f else 34f
+            playerRect = RectF(badgeLeft, topY + 1f, badgeLeft + badgeW, topY + chipH - 1f)
+            val slotCol = if (playerSlot == 2) Color.rgb(96, 206, 255) else Color.rgb(255, 214, 83)
+            paint.style = Paint.Style.FILL
+            paint.color = Color.argb(46, Color.red(slotCol), Color.green(slotCol), Color.blue(slotCol))
+            canvas.drawRoundRect(playerRect, chipH / 2f, chipH / 2f, paint)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 1.2f
+            paint.color = slotCol
+            canvas.drawRoundRect(playerRect, chipH / 2f, chipH / 2f, paint)
+            paint.style = Paint.Style.FILL
+            val slotLabel = if (maxPlayers > 1) "P$playerSlot ⇄" else "P$playerSlot"
+            drawText(canvas, slotLabel, playerRect.centerX(), playerRect.centerY() + 3.5f, 9.5f, slotCol, true, Paint.Align.CENTER)
+        } else {
+            playerRect = RectF()
         }
 
         val exitW = if (compact) 44f else 54f
@@ -609,16 +638,16 @@ class NativeGamepadView(
         }
         val (yCol, xCol, bCol, aCol) = when (profile) {
             "duckstation" -> listOf(
-                Color.rgb(74, 198, 166), // Triangle teal/green
-                Color.rgb(218, 128, 224), // Square pink/lavender
-                Color.rgb(232, 92, 108),  // Circle coral/red
-                Color.rgb(88, 152, 240)   // Cross blue
+                Color.rgb(74, 198, 166),
+                Color.rgb(218, 128, 224),
+                Color.rgb(232, 92, 108),
+                Color.rgb(88, 152, 240)
             )
             else -> listOf(
-                Color.rgb(228, 184, 62),  // Y
-                Color.rgb(78, 146, 224),  // X
-                Color.rgb(212, 84, 98),   // B
-                Color.rgb(66, 178, 126)   // A
+                Color.rgb(228, 184, 62),
+                Color.rgb(78, 146, 224),
+                Color.rgb(212, 84, 98),
+                Color.rgb(66, 178, 126)
             )
         }
         drawFace(canvas, "y", labels["y"]!!, cx, cy - spread, radius, yCol, alpha, theme)
@@ -634,7 +663,6 @@ class NativeGamepadView(
         val value = stickValues[name] ?: PointValue()
         val tilt = hypot(value.x.toDouble(), value.y.toDouble()).toFloat().coerceIn(0f, 1f)
 
-        // Recessed stick well (circle or octagon gate)
         paint.shader = null
         paint.style = Paint.Style.FILL
         paint.color = Color.argb(alpha, Color.red(theme.chassisFill), Color.green(theme.chassisFill), Color.blue(theme.chassisFill))
@@ -664,13 +692,11 @@ class NativeGamepadView(
             canvas.drawCircle(cx, cy, radius, paint)
         }
 
-        // Crosshair ticks
         paint.strokeWidth = 1f
         paint.color = Color.argb(min(alpha, 130), Color.red(theme.muted), Color.green(theme.muted), Color.blue(theme.muted))
         canvas.drawLine(cx - radius * .70f, cy, cx + radius * .70f, cy, paint)
         canvas.drawLine(cx, cy - radius * .70f, cx, cy + radius * .70f, paint)
 
-        // Thumbstick cap with glow halo
         val knobCx = cx + value.x * radius * .60f
         val knobCy = cy - value.y * radius * .60f
         val knobR = radius * .44f
@@ -688,7 +714,6 @@ class NativeGamepadView(
         canvas.drawCircle(knobCx, knobCy, knobR, paint)
         paint.shader = null
 
-        // Concave thumb dimple ring
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 1.2f
         paint.color = Color.argb(min(alpha, 160), 255, 255, 255)
@@ -721,7 +746,6 @@ class NativeGamepadView(
             canvas.drawCircle(cx, cy, radius * 1.26f, paint)
         }
 
-        // Shadow base
         paint.color = Color.argb(min(alpha, 190), 5, 10, 20)
         canvas.drawCircle(cx, cy + 2.5f, radius + 1f, paint)
 
@@ -738,7 +762,6 @@ class NativeGamepadView(
         canvas.drawCircle(cx, cy, radius, paint)
         paint.shader = null
 
-        // Glossy dome highlight crescent
         if (specs.buttonStyle == ButtonStyle.DOME && !pressed) {
             paint.color = Color.argb(min(alpha, 75), 255, 255, 255)
             canvas.drawOval(RectF(cx - radius * 0.62f, cy - radius * 0.78f, cx + radius * 0.62f, cy - radius * 0.25f), paint)
@@ -908,7 +931,6 @@ class NativeGamepadView(
                             activeSnapGuideX = null
                             activeSnapGuideY = null
 
-                            // Smart center & symmetric counterpart alignment snapping
                             if (abs(nx - 0.5f) < 0.015f) {
                                 nx = 0.5f
                                 activeSnapGuideX = 0.5f
@@ -982,6 +1004,7 @@ class NativeGamepadView(
         val x = xPx / density
         val y = yPx / density
 
+        if (!previewOnly && maxPlayers > 1 && playerRect.contains(x, y)) { onSwitchPlayer?.invoke(); return }
         if (profilePcRect.contains(x, y)) { setProfile("pc"); sendProfile("pc"); return }
         if (profilePsRect.contains(x, y)) { setProfile("duckstation"); sendProfile("duckstation"); return }
         if (profileNinRect.contains(x, y)) { setProfile("nintendo"); sendProfile("nintendo"); return }
@@ -1202,7 +1225,6 @@ class NativeGamepadView(
         if (mag > dz) {
             val shaped = shapeAxis(mag, dz, outer, sens, curve)
             if (gate == StickGate.OCTAGON) {
-                // Snap lightly toward the nearest 45-degree octagon direction when near edge
                 val angle = atan2(ry.toDouble(), rx.toDouble())
                 val snappedAngle = round(angle / (PI / 4.0)) * (PI / 4.0)
                 val blend = angle + (snappedAngle - angle) * 0.35

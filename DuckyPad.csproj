@@ -11,7 +11,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon Condition="Exists('wwwroot\DuckyPad.ico')">wwwroot\DuckyPad.ico</ApplicationIcon>
     <Product>DuckyPad</Product>
-    <Version>2.1.0</Version>
+    <Version>2.2.0</Version>
     <Description>Wireless virtual Xbox gamepad for Windows and Android TV</Description>
   </PropertyGroup>
 
