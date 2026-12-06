@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
@@ -216,10 +217,15 @@ internal sealed class DuckMascotBadge : Control
 
 internal sealed class GlassCardPanel : Panel
 {
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public float CornerRadius { get; set; } = 20f;
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Color TopColor { get; set; } = Color.FromArgb(215, 24, 35, 58);
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Color BottomColor { get; set; } = Color.FromArgb(225, 16, 24, 42);
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Color BorderColor { get; set; } = Color.FromArgb(72, 118, 152, 214);
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Color HighlightColor { get; set; } = Color.FromArgb(55, 255, 255, 255);
 
     public GlassCardPanel()
@@ -297,12 +303,14 @@ internal sealed class PillButton : Control
         Size = new Size(140, 38);
     }
 
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public PillButtonStyle Style
     {
         get => _style;
         set { _style = value; Invalidate(); }
     }
 
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public float CornerRadius
     {
         get => _cornerRadius;
@@ -436,6 +444,7 @@ internal sealed class ModernToggleSwitch : Control
         Size = new Size(245, 28);
     }
 
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool Checked
     {
         get => _checked;
@@ -521,6 +530,7 @@ internal sealed class StatusPillBadge : Control
         Size = new Size(340, 32);
     }
 
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Color AccentColor
     {
         get => _accentColor;
@@ -664,6 +674,7 @@ internal sealed class PillSegmentSelector : Control
         Size = new Size(216, 30);
     }
 
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int SelectedIndex
     {
         get => _selectedIndex;
