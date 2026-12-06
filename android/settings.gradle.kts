@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "DuckyPadAndroid"
-include(":app")
+include(":app", ":tv")
