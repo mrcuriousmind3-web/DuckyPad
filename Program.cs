@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Text;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -86,17 +88,28 @@ internal static class Program
 internal sealed class HostForm : Form
 {
     private const string DriverResourceName = "DuckyPad.DriverInstaller.exe";
+    private const int WmNcLButtonDown = 0xA1;
+    private const int HtCaption = 0x2;
+
+    [DllImport("user32.dll")]
+    private static extern bool ReleaseCapture();
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SendMessage(IntPtr hWnd, int msg, int wParam, int lParam);
+
     private readonly ControllerServer _controller;
     private readonly string _driverInstallerUrl;
-    private readonly Label _phoneStatus;
-    private readonly Label _deviceStatus;
-    private readonly Label _pinLabel;
+    private readonly DuckMascotBadge _duckBadge;
+    private readonly StatusPillBadge _phoneStatus;
+    private readonly StatusPillBadge _deviceStatus;
+    private readonly PinDisplayPill _pinLabel;
     private readonly TextBox _addressBox;
-    private readonly Button _driverButton;
+    private readonly PillButton _driverButton;
     private readonly GamepadPreviewPanel _previewPanel;
     private readonly System.Windows.Forms.Timer _statusTimer;
     private readonly System.Windows.Forms.Timer _previewTimer;
     private int _retryCounter;
+    private float _animPhase;
 
     public HostForm(ControllerServer controller, int port, string driverInstallerUrl)
     {
@@ -105,12 +118,14 @@ internal sealed class HostForm : Form
 
         Text = "DuckyPad — Remote Gamepad";
         StartPosition = FormStartPosition.CenterScreen;
-        FormBorderStyle = FormBorderStyle.Sizable;
+        FormBorderStyle = FormBorderStyle.None;
         MaximizeBox = true;
         MinimizeBox = true;
-        MinimumSize = new Size(920, 710);
-        ClientSize = new Size(950, 720);
-        BackColor = Color.FromArgb(12, 18, 31);
+        DoubleBuffered = true;
+        SetStyle(ControlStyles.ResizeRedraw | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
+        MinimumSize = new Size(940, 740);
+        ClientSize = new Size(980, 760);
+        BackColor = Color.FromArgb(9, 13, 24);
         ForeColor = Color.FromArgb(240, 244, 255);
         Font = new Font("Segoe UI", 10F, FontStyle.Regular);
 
@@ -120,61 +135,125 @@ internal sealed class HostForm : Form
         }
         catch { }
 
-        Controls.Add(new Label
-        {
-            Text = "🦆",
-            Font = new Font("Segoe UI Emoji", 36F),
-            AutoSize = true,
-            Location = new Point(26, 16)
-        });
+        HandleCreated += (_, _) => GfxHelpers.ApplyModernWindowChrome(this, 24);
+        Resize += (_, _) => GfxHelpers.ApplyModernWindowChrome(this, 24);
+        MouseDown += Header_MouseDown;
 
-        Controls.Add(new Label
+        _duckBadge = new DuckMascotBadge
+        {
+            Location = new Point(24, 18),
+            Size = new Size(76, 76)
+        };
+        _duckBadge.MouseDown += Header_MouseDown;
+        Controls.Add(_duckBadge);
+
+        var titleLabel = new Label
         {
             Text = "DuckyPad",
-            Font = new Font("Segoe UI Semibold", 24F, FontStyle.Bold),
-            ForeColor = Color.FromArgb(255, 214, 83),
+            Font = new Font("Segoe UI Semibold", 23F, FontStyle.Bold),
+            ForeColor = Color.FromArgb(255, 218, 92),
+            BackColor = Color.Transparent,
             AutoSize = true,
-            Location = new Point(92, 22)
-        });
+            Location = new Point(106, 22)
+        };
+        titleLabel.MouseDown += Header_MouseDown;
+        Controls.Add(titleLabel);
 
-        Controls.Add(MakeLabel(
-            "Wireless & USB-tethered virtual Xbox 360 gamepad for Windows · Auto-discovered on Wi-Fi",
-            94, 68, 760, 24, 10F, Color.FromArgb(172, 185, 210)));
-
-        var card = new Panel
+        var versionBadge = new StatusPillBadge
         {
-            Location = new Point(25, 108),
-            Size = new Size(900, 224),
+            Text = "PC HOST · v2.1",
+            AccentColor = Color.FromArgb(96, 206, 255),
+            Location = new Point(268, 30),
+            Size = new Size(138, 26),
+            Font = new Font("Segoe UI Semibold", 8F, FontStyle.Bold)
+        };
+        versionBadge.MouseDown += Header_MouseDown;
+        Controls.Add(versionBadge);
+
+        var subtitleLabel = MakeLabel(
+            "Anti-gravity virtual Xbox 360 gamepad · Wi-Fi auto-discovery & USB tethering",
+            108, 66, 680, 22, 9.5F, Color.FromArgb(166, 184, 214));
+        subtitleLabel.MouseDown += Header_MouseDown;
+        Controls.Add(subtitleLabel);
+
+        var minButton = new PillButton
+        {
+            Text = "—",
+            Style = PillButtonStyle.Ghost,
+            CornerRadius = 14f,
+            Location = new Point(880, 22),
+            Size = new Size(34, 30),
+            Anchor = AnchorStyles.Top | AnchorStyles.Right
+        };
+        minButton.Click += (_, _) => WindowState = FormWindowState.Minimized;
+        Controls.Add(minButton);
+
+        var closeButton = new PillButton
+        {
+            Text = "✕",
+            Style = PillButtonStyle.Danger,
+            CornerRadius = 14f,
+            Location = new Point(922, 22),
+            Size = new Size(34, 30),
+            Anchor = AnchorStyles.Top | AnchorStyles.Right
+        };
+        closeButton.Click += (_, _) => Close();
+        Controls.Add(closeButton);
+
+        var card = new GlassCardPanel
+        {
+            Location = new Point(26, 108),
+            Size = new Size(928, 228),
             Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
-            BackColor = Color.FromArgb(24, 34, 54)
+            CornerRadius = 22f
         };
         Controls.Add(card);
 
         card.Controls.Add(MakeLabel(
             "1   CHOOSE WI-FI OR CONNECT USB CABLE + ENABLE TETHERING",
-            22, 16, 850, 22, 9.5F, Color.FromArgb(255, 214, 83)));
+            22, 16, 880, 20, 9F, Color.FromArgb(255, 218, 92)));
         card.Controls.Add(MakeLabel(
             "2   TAP THIS PC IN THE MOBILE APP (AUTO-DISCOVERED) OR USE AN ADDRESS BELOW",
-            22, 46, 850, 22, 9.5F, Color.FromArgb(190, 204, 228)));
+            22, 42, 880, 20, 9F, Color.FromArgb(188, 204, 232)));
+
+        var addressWell = new GlassCardPanel
+        {
+            Location = new Point(22, 70),
+            Size = new Size(734, 66),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+            CornerRadius = 14f,
+            TopColor = Color.FromArgb(235, 11, 17, 31),
+            BottomColor = Color.FromArgb(235, 14, 21, 37),
+            BorderColor = Color.FromArgb(70, 96, 134, 198),
+            HighlightColor = Color.FromArgb(22, 255, 255, 255)
+        };
+        card.Controls.Add(addressWell);
 
         _addressBox = new TextBox
         {
             Text = NetworkAddresses.BuildAddressList(port),
-            Location = new Point(22, 74),
-            Size = new Size(710, 62),
-            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+            Location = new Point(12, 10),
+            Size = new Size(710, 44),
+            Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
             Multiline = true,
             ScrollBars = ScrollBars.Vertical,
             ReadOnly = true,
-            BorderStyle = BorderStyle.FixedSingle,
-            BackColor = Color.FromArgb(12, 18, 31),
-            ForeColor = Color.FromArgb(238, 243, 255),
-            Font = new Font("Consolas", 10F)
+            BorderStyle = BorderStyle.None,
+            BackColor = Color.FromArgb(12, 19, 34),
+            ForeColor = Color.FromArgb(234, 242, 255),
+            Font = new Font("Consolas", 9.8F)
         };
-        card.Controls.Add(_addressBox);
+        addressWell.Controls.Add(_addressBox);
 
-        var copyButton = MakeButton("Copy addresses", 746, 74, 132, 36, false);
-        copyButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        var copyButton = new PillButton
+        {
+            Text = "Copy addresses",
+            Style = PillButtonStyle.Secondary,
+            CornerRadius = 14f,
+            Location = new Point(768, 84),
+            Size = new Size(138, 38),
+            Anchor = AnchorStyles.Top | AnchorStyles.Right
+        };
         copyButton.Click += (_, _) =>
         {
             try
@@ -190,142 +269,180 @@ internal sealed class HostForm : Form
         card.Controls.Add(copyButton);
 
         card.Controls.Add(MakeLabel(
-            "3   ENTER THIS SIX-DIGIT PAIRING PIN",
-            22, 152, 430, 22, 9.5F, Color.FromArgb(190, 204, 228)));
+            "3   ENTER THIS SIX-DIGIT PAIRING PIN (TAP PIN TO COPY)",
+            22, 152, 460, 20, 9F, Color.FromArgb(188, 204, 232)));
         card.Controls.Add(MakeLabel(
-            "USB mode = USB tethering over the cable (not ADB). iPhone/iPad & TV apps connect over Wi-Fi.",
-            22, 182, 570, 22, 8.5F, Color.FromArgb(145, 160, 188)));
+            "USB mode = USB tethering over the cable (not ADB). Android TV & iPhone/iPad connect over Wi-Fi.",
+            22, 180, 560, 20, 8.5F, Color.FromArgb(145, 164, 196)));
 
-        var newPinButton = MakeButton("New PIN", 582, 154, 92, 42, false);
-        newPinButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        var newPinButton = new PillButton
+        {
+            Text = "New PIN",
+            Style = PillButtonStyle.Secondary,
+            CornerRadius = 14f,
+            Location = new Point(594, 156),
+            Size = new Size(92, 42),
+            Anchor = AnchorStyles.Top | AnchorStyles.Right
+        };
         newPinButton.Click += (_, _) =>
         {
             _pinLabel.Text = _controller.RegeneratePin();
-            _phoneStatus.Text = "●  New PIN generated — waiting for your phone…";
-            _phoneStatus.ForeColor = Color.FromArgb(255, 214, 83);
+            _pinLabel.FlashCopied(false);
+            _phoneStatus.Text = "New PIN generated — waiting for your phone…";
+            _phoneStatus.AccentColor = Color.FromArgb(255, 214, 83);
         };
         card.Controls.Add(newPinButton);
 
-        _pinLabel = new Label
+        _pinLabel = new PinDisplayPill
         {
             Text = controller.Pin,
-            Location = new Point(684, 151),
-            Size = new Size(194, 47),
-            Anchor = AnchorStyles.Top | AnchorStyles.Right,
-            TextAlign = ContentAlignment.MiddleCenter,
-            Font = new Font("Consolas", 23F, FontStyle.Bold),
-            ForeColor = Color.FromArgb(255, 214, 83),
-            BackColor = Color.FromArgb(12, 18, 31),
-            Cursor = Cursors.Hand
+            Location = new Point(698, 153),
+            Size = new Size(208, 48),
+            Anchor = AnchorStyles.Top | AnchorStyles.Right
         };
         _pinLabel.Click += (_, _) =>
         {
-            try { Clipboard.SetText(_pinLabel.Text); } catch { }
+            try
+            {
+                Clipboard.SetText(_pinLabel.Text);
+                _pinLabel.FlashCopied(true);
+            }
+            catch { }
         };
         card.Controls.Add(_pinLabel);
 
-        _phoneStatus = MakeLabel(
-            "●  Waiting for your phone…",
-            28, 344, 600, 26, 11.5F, Color.FromArgb(255, 214, 83));
-        _phoneStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        _phoneStatus = new StatusPillBadge
+        {
+            Text = "Waiting for your phone…",
+            AccentColor = Color.FromArgb(255, 214, 83),
+            Location = new Point(26, 348),
+            Size = new Size(510, 32),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+        };
         Controls.Add(_phoneStatus);
 
-        _deviceStatus = MakeLabel(
-            _controller.GamepadStatus,
-            28, 372, 600, 24, 10F,
-            _controller.IsGamepadReady ? Color.FromArgb(114, 230, 164) : Color.FromArgb(255, 181, 112));
-        _deviceStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        _deviceStatus = new StatusPillBadge
+        {
+            Text = _controller.GamepadStatus,
+            AccentColor = _controller.IsGamepadReady
+                ? Color.FromArgb(114, 230, 164)
+                : Color.FromArgb(255, 164, 98),
+            Location = new Point(26, 386),
+            Size = new Size(510, 30),
+            Font = new Font("Segoe UI", 9F, FontStyle.Regular),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+        };
         Controls.Add(_deviceStatus);
 
-        var rumbleCheck = new CheckBox
+        var rumbleCheck = new ModernToggleSwitch
         {
             Text = "Forward PC rumble to phone",
             Checked = true,
-            AutoSize = true,
-            Location = new Point(665, 344),
-            Anchor = AnchorStyles.Top | AnchorStyles.Right,
-            ForeColor = Color.FromArgb(198, 211, 234),
-            Font = new Font("Segoe UI", 9.5F)
+            Location = new Point(650, 349),
+            Size = new Size(304, 28),
+            Anchor = AnchorStyles.Top | AnchorStyles.Right
         };
         rumbleCheck.CheckedChanged += (_, _) => _controller.RumbleForwardingEnabled = rumbleCheck.Checked;
         Controls.Add(rumbleCheck);
 
         var deadzoneLabel = MakeLabel(
             "Host floor:",
-            665, 374, 76, 22, 9F, Color.FromArgb(156, 173, 201));
+            650, 390, 76, 20, 9F, Color.FromArgb(164, 182, 212));
         deadzoneLabel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Controls.Add(deadzoneLabel);
 
-        var deadzoneBox = new ComboBox
+        var deadzoneSelector = new PillSegmentSelector("Off", "Low 2%", "Std 5%")
         {
-            Location = new Point(744, 370),
-            Size = new Size(180, 26),
-            Anchor = AnchorStyles.Top | AnchorStyles.Right,
-            DropDownStyle = ComboBoxStyle.DropDownList,
-            BackColor = Color.FromArgb(24, 34, 54),
-            ForeColor = Color.FromArgb(238, 243, 255),
-            FlatStyle = FlatStyle.Flat,
-            Font = new Font("Segoe UI", 9F)
+            Location = new Point(732, 385),
+            Size = new Size(222, 30),
+            SelectedIndex = 1,
+            Anchor = AnchorStyles.Top | AnchorStyles.Right
         };
-        deadzoneBox.Items.AddRange(new object[]
+        deadzoneSelector.SelectedIndexChanged += (_, _) =>
         {
-            "Off (use mobile spec)",
-            "Low (2%)",
-            "Standard (5%)"
-        });
-        deadzoneBox.SelectedIndex = 1;
-        deadzoneBox.SelectedIndexChanged += (_, _) =>
-        {
-            _controller.HostDeadzone = deadzoneBox.SelectedIndex switch
+            _controller.HostDeadzone = deadzoneSelector.SelectedIndex switch
             {
                 0 => 0.00d,
                 2 => 0.05d,
                 _ => 0.02d
             };
         };
-        Controls.Add(deadzoneBox);
+        Controls.Add(deadzoneSelector);
 
         _previewPanel = new GamepadPreviewPanel(controller)
         {
-            Location = new Point(25, 408),
-            Size = new Size(900, 198),
+            Location = new Point(26, 428),
+            Size = new Size(928, 224),
             Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right
         };
         Controls.Add(_previewPanel);
 
-        _driverButton = MakeButton(
-            _controller.IsGamepadReady ? "Controller ready" : "Install / retry driver",
-            25, 622, 180, 38, true);
-        _driverButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        _driverButton.Enabled = !_controller.IsGamepadReady;
+        _driverButton = new PillButton
+        {
+            Text = _controller.IsGamepadReady ? "Controller ready" : "Install / retry driver",
+            Style = _controller.IsGamepadReady ? PillButtonStyle.Success : PillButtonStyle.Primary,
+            CornerRadius = 15f,
+            Location = new Point(26, 666),
+            Size = new Size(184, 40),
+            Anchor = AnchorStyles.Bottom | AnchorStyles.Left,
+            Enabled = !_controller.IsGamepadReady
+        };
         _driverButton.Click += (_, _) => StartDriverInstaller();
         Controls.Add(_driverButton);
 
-        var openButton = MakeButton("Open web controller", 215, 622, 166, 38, false);
-        openButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        var openButton = new PillButton
+        {
+            Text = "Open web controller",
+            Style = PillButtonStyle.Secondary,
+            CornerRadius = 15f,
+            Location = new Point(220, 666),
+            Size = new Size(170, 40),
+            Anchor = AnchorStyles.Bottom | AnchorStyles.Left
+        };
         openButton.Click += (_, _) =>
             Process.Start(new ProcessStartInfo($"http://127.0.0.1:{port}") { UseShellExecute = true });
         Controls.Add(openButton);
 
-        var testButton = MakeButton("Test gamepad", 391, 622, 126, 38, false);
-        testButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        var testButton = new PillButton
+        {
+            Text = "Test gamepad",
+            Style = PillButtonStyle.Secondary,
+            CornerRadius = 15f,
+            Location = new Point(400, 666),
+            Size = new Size(134, 40),
+            Anchor = AnchorStyles.Bottom | AnchorStyles.Left
+        };
         testButton.Click += (_, _) =>
             Process.Start(new ProcessStartInfo("joy.cpl") { UseShellExecute = true });
         Controls.Add(testButton);
 
-        var firewallButton = MakeButton("Allow Firewall", 527, 622, 134, 38, false);
-        firewallButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        var firewallButton = new PillButton
+        {
+            Text = "Allow Firewall",
+            Style = PillButtonStyle.Secondary,
+            CornerRadius = 15f,
+            Location = new Point(544, 666),
+            Size = new Size(138, 40),
+            Anchor = AnchorStyles.Bottom | AnchorStyles.Left
+        };
         firewallButton.Click += (_, _) => AllowFirewallRule(port);
         Controls.Add(firewallButton);
 
-        var exitButton = MakeButton("Exit", 795, 622, 130, 38, false);
-        exitButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+        var exitButton = new PillButton
+        {
+            Text = "Exit",
+            Style = PillButtonStyle.Danger,
+            CornerRadius = 15f,
+            Location = new Point(824, 666),
+            Size = new Size(130, 40),
+            Anchor = AnchorStyles.Bottom | AnchorStyles.Right
+        };
         exitButton.Click += (_, _) => Close();
         Controls.Add(exitButton);
 
         var footerHint = MakeLabel(
             "Bundled ViGEmBus driver requires one-time admin approval. DuckStation: enable XInput + Analog Controller (DualShock) + Automatic Mapping.",
-            26, 672, 900, 26, 9F, Color.FromArgb(145, 160, 188));
+            28, 716, 924, 22, 8.8F, Color.FromArgb(140, 158, 190));
         footerHint.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         Controls.Add(footerHint);
 
@@ -336,6 +453,12 @@ internal sealed class HostForm : Form
         _previewTimer = new System.Windows.Forms.Timer { Interval = 33 };
         _previewTimer.Tick += (_, _) =>
         {
+            _animPhase += 0.09f;
+            if (_animPhase > MathF.PI * 200f) _animPhase = 0f;
+
+            _duckBadge.UpdateAnimation(_animPhase, _controller.IsPhoneConnected);
+            _phoneStatus.SetPulse(_animPhase);
+
             if (_controller.IsPhoneConnected)
                 _previewPanel.Invalidate();
         };
@@ -348,16 +471,66 @@ internal sealed class HostForm : Form
         };
     }
 
+    protected override void OnPaintBackground(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+
+        var full = new RectangleF(0, 0, Width, Height);
+        using (var bg = new LinearGradientBrush(
+            full,
+            Color.FromArgb(8, 12, 24),
+            Color.FromArgb(14, 22, 42),
+            LinearGradientMode.ForwardDiagonal))
+        {
+            g.FillRectangle(bg, full);
+        }
+
+        // Floating anti-gravity ambient orbs
+        DrawOrb(g, Width * 0.82f, 40f, 260f, Color.FromArgb(40, 74, 178, 255));
+        DrawOrb(g, Width * 0.14f, Height * 0.82f, 290f, Color.FromArgb(32, 255, 200, 76));
+        DrawOrb(g, Width * 0.52f, Height * 0.45f, 240f, Color.FromArgb(24, 128, 92, 255));
+
+        if (WindowState != FormWindowState.Maximized)
+        {
+            using var rimPen = new Pen(Color.FromArgb(62, 120, 156, 220), 1.4f);
+            GfxHelpers.DrawRoundedRect(g, rimPen, new RectangleF(0.8f, 0.8f, Width - 2.6f, Height - 2.6f), 23f);
+        }
+    }
+
+    private static void DrawOrb(Graphics g, float cx, float cy, float radius, Color center)
+    {
+        var rect = new RectangleF(cx - radius, cy - radius, radius * 2f, radius * 2f);
+        using var path = new GraphicsPath();
+        path.AddEllipse(rect);
+        using var pgb = new PathGradientBrush(path)
+        {
+            CenterColor = center,
+            SurroundColors = new[] { Color.Transparent }
+        };
+        g.FillEllipse(pgb, rect);
+    }
+
+    private void Header_MouseDown(object? sender, MouseEventArgs e)
+    {
+        if (e.Button != MouseButtons.Left) return;
+        ReleaseCapture();
+        SendMessage(Handle, WmNcLButtonDown, HtCaption, 0);
+    }
+
     private void RefreshStatus(int port)
     {
         _phoneStatus.Text = _controller.IsPhoneConnected
-            ? $"●  {_controller.ConnectedClientLabel} connected — sending live controller input"
-            : "●  Waiting for your phone…";
-        _phoneStatus.ForeColor = _controller.IsPhoneConnected
+            ? $"{_controller.ConnectedClientLabel} connected — sending live controller input"
+            : "Waiting for your phone…";
+        _phoneStatus.AccentColor = _controller.IsPhoneConnected
             ? Color.FromArgb(114, 230, 164)
             : Color.FromArgb(255, 214, 83);
 
         _retryCounter++;
+        if (_retryCounter % 3 == 0)
+            _pinLabel.FlashCopied(false);
+
         if (_retryCounter % 5 == 0)
         {
             var currentAddresses = NetworkAddresses.BuildAddressList(port);
@@ -368,12 +541,15 @@ internal sealed class HostForm : Form
             _controller.TryConnectGamepad();
 
         _deviceStatus.Text = _controller.GamepadStatus;
-        _deviceStatus.ForeColor = _controller.IsGamepadReady
+        _deviceStatus.AccentColor = _controller.IsGamepadReady
             ? Color.FromArgb(114, 230, 164)
-            : Color.FromArgb(255, 181, 112);
+            : Color.FromArgb(255, 164, 98);
         _driverButton.Text = _controller.IsGamepadReady
             ? "Controller ready"
             : "Install / retry driver";
+        _driverButton.Style = _controller.IsGamepadReady
+            ? PillButtonStyle.Success
+            : PillButtonStyle.Primary;
         _driverButton.Enabled = !_controller.IsGamepadReady;
         _previewPanel.Invalidate();
     }
@@ -491,34 +667,10 @@ internal sealed class HostForm : Form
             Text = text,
             Location = new Point(x, y),
             Size = new Size(width, height),
+            BackColor = Color.Transparent,
             ForeColor = color,
             Font = new Font("Segoe UI", size, FontStyle.Regular)
         };
-
-    private static Button MakeButton(
-        string text, int x, int y, int width, int height, bool primary)
-    {
-        var button = new Button
-        {
-            Text = text,
-            Location = new Point(x, y),
-            Size = new Size(width, height),
-            FlatStyle = FlatStyle.Flat,
-            BackColor = primary
-                ? Color.FromArgb(255, 214, 83)
-                : Color.FromArgb(36, 48, 74),
-            ForeColor = primary
-                ? Color.FromArgb(26, 31, 44)
-                : Color.FromArgb(238, 243, 255),
-            Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
-            Cursor = Cursors.Hand
-        };
-        button.FlatAppearance.BorderSize = 0;
-        button.FlatAppearance.MouseOverBackColor = primary
-            ? Color.FromArgb(255, 224, 121)
-            : Color.FromArgb(48, 63, 94);
-        return button;
-    }
 }
 
 internal sealed class GamepadPreviewPanel : Panel
@@ -528,8 +680,14 @@ internal sealed class GamepadPreviewPanel : Panel
     public GamepadPreviewPanel(ControllerServer controller)
     {
         _controller = controller;
-        DoubleBuffered = true;
-        BackColor = Color.FromArgb(18, 28, 46);
+        SetStyle(
+            ControlStyles.SupportsTransparentBackColor |
+            ControlStyles.OptimizedDoubleBuffer |
+            ControlStyles.AllPaintingInWmPaint |
+            ControlStyles.UserPaint |
+            ControlStyles.ResizeRedraw,
+            true);
+        BackColor = Color.Transparent;
     }
 
     protected override void OnPaint(PaintEventArgs e)
@@ -537,112 +695,187 @@ internal sealed class GamepadPreviewPanel : Panel
         base.OnPaint(e);
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 
         var snap = _controller.GetSnapshot();
         var w = Width;
         var h = Height;
 
-        using var borderPen = new Pen(Color.FromArgb(44, 62, 92), 1.5f);
-        g.DrawRectangle(borderPen, 0, 0, w - 1, h - 1);
+        var cardRect = new RectangleF(1f, 1f, w - 3f, h - 4f);
+        using (var bg = new LinearGradientBrush(
+            cardRect,
+            Color.FromArgb(228, 22, 33, 56),
+            Color.FromArgb(236, 13, 20, 36),
+            LinearGradientMode.Vertical))
+        {
+            GfxHelpers.FillRoundedRect(g, bg, cardRect, 22f);
+        }
 
-        using var titleBrush = new SolidBrush(Color.FromArgb(165, 182, 212));
-        using var titleFont = new Font("Segoe UI Semibold", 9F, FontStyle.Bold);
-        g.DrawString("LIVE VIRTUAL CONTROLLER INPUT MONITOR", titleFont, titleBrush, 16, 12);
+        var rumbleIntensity = Math.Max(snap.LargeMotor, snap.SmallMotor) / 255f;
+        var rimColor = rumbleIntensity > 0.08f
+            ? Color.FromArgb((int)(120 + 110 * rumbleIntensity), 255, 198, 72)
+            : (_controller.IsPhoneConnected
+                ? Color.FromArgb(125, 96, 226, 174)
+                : Color.FromArgb(72, 116, 152, 214));
+        using (var borderPen = new Pen(rimColor, rumbleIntensity > 0.08f ? 2.0f : 1.3f))
+        {
+            GfxHelpers.DrawRoundedRect(g, borderPen, cardRect, 22f);
+        }
 
-        var rumbleText = $"Rumble L:{snap.LargeMotor * 100 / 255}%  R:{snap.SmallMotor * 100 / 255}%";
+        // Subtle sculpted dual-grip gamepad silhouette behind live controls
+        DrawChassisSilhouette(g, w, h, rumbleIntensity);
+
+        using var titleBrush = new SolidBrush(Color.FromArgb(174, 192, 222));
+        using var titleFont = new Font("Segoe UI Semibold", 8.8F, FontStyle.Bold);
+        g.DrawString("LIVE VIRTUAL CONTROLLER INPUT MONITOR", titleFont, titleBrush, 18, 13);
+
+        var rumbleText = $"RUMBLE  L {snap.LargeMotor * 100 / 255}%  ·  R {snap.SmallMotor * 100 / 255}%";
         var rumbleSize = g.MeasureString(rumbleText, titleFont);
-        g.DrawString(rumbleText, titleFont, titleBrush, w - rumbleSize.Width - 16, 12);
+        var rumblePill = new RectangleF(w - rumbleSize.Width - 32f, 10f, rumbleSize.Width + 16f, 22f);
+        using (var rpBg = new SolidBrush(rumbleIntensity > 0.08f ? Color.FromArgb(65, 255, 204, 82) : Color.FromArgb(150, 16, 24, 42)))
+        using (var rpPen = new Pen(rumbleIntensity > 0.08f ? Color.FromArgb(255, 214, 83) : Color.FromArgb(70, 108, 140, 198), 1f))
+        using (var rpInk = new SolidBrush(rumbleIntensity > 0.08f ? Color.FromArgb(255, 224, 118) : Color.FromArgb(174, 192, 222)))
+        {
+            GfxHelpers.FillRoundedRect(g, rpBg, rumblePill, 11f);
+            GfxHelpers.DrawRoundedRect(g, rpPen, rumblePill, 11f);
+            var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+            g.DrawString(rumbleText, titleFont, rpInk, rumblePill, sf);
+        }
 
-        var centerY = h / 2f + 10f;
+        var centerY = h / 2f + 12f;
         var leftZoneX = w * 0.24f;
         var rightZoneX = w * 0.76f;
 
         // Shoulders & Triggers
-        DrawShoulderBar(g, leftZoneX - 95, 42, 85, 22, "L2", snap.L2 / 255f);
-        DrawShoulderPill(g, leftZoneX + 10, 42, 85, 22, "L1", snap.L1);
-        DrawShoulderPill(g, rightZoneX - 95, 42, 85, 22, "R1", snap.R1);
-        DrawShoulderBar(g, rightZoneX + 10, 42, 85, 22, "R2", snap.R2 / 255f);
+        DrawShoulderBar(g, leftZoneX - 96, 44, 88, 24, "L2", snap.L2 / 255f);
+        DrawShoulderPill(g, leftZoneX + 10, 44, 88, 24, "L1", snap.L1);
+        DrawShoulderPill(g, rightZoneX - 98, 44, 88, 24, "R1", snap.R1);
+        DrawShoulderBar(g, rightZoneX + 8, 44, 88, 24, "R2", snap.R2 / 255f);
 
         // Left Stick & D-Pad
-        DrawStick(g, leftZoneX - 58, centerY + 12, 36, "L", snap.LeftX, snap.LeftY, snap.L3);
-        DrawDpad(g, leftZoneX + 58, centerY + 12, 22, snap.DpadUp, snap.DpadDown, snap.DpadLeft, snap.DpadRight);
+        DrawStick(g, leftZoneX - 60, centerY + 14, 38, "L", snap.LeftX, snap.LeftY, snap.L3);
+        DrawDpad(g, leftZoneX + 60, centerY + 14, 22, snap.DpadUp, snap.DpadDown, snap.DpadLeft, snap.DpadRight);
 
         // Center Select / Start
-        DrawShoulderPill(g, w / 2f - 78, centerY + 10, 68, 26, "SELECT", snap.Select);
-        DrawShoulderPill(g, w / 2f + 10, centerY + 10, 68, 26, "START", snap.Start);
+        DrawShoulderPill(g, w / 2f - 78, centerY + 10, 70, 28, "SELECT", snap.Select);
+        DrawShoulderPill(g, w / 2f + 8, centerY + 10, 70, 28, "START", snap.Start);
 
         // Right Stick & Face Buttons
-        DrawStick(g, rightZoneX - 58, centerY + 12, 34, "R", snap.RightX, snap.RightY, snap.R3);
-        DrawFaceDiamond(g, rightZoneX + 58, centerY + 12, snap.A, snap.B, snap.X, snap.Y);
+        DrawStick(g, rightZoneX - 60, centerY + 14, 36, "R", snap.RightX, snap.RightY, snap.R3);
+        DrawFaceDiamond(g, rightZoneX + 60, centerY + 14, snap.A, snap.B, snap.X, snap.Y);
+    }
+
+    private static void DrawChassisSilhouette(Graphics g, float w, float h, float rumbleIntensity)
+    {
+        var bodyRect = new RectangleF(w * 0.11f, 36f, w * 0.78f, h - 48f);
+        using var chassisBg = new SolidBrush(Color.FromArgb(46, 12, 18, 34));
+        using var chassisPen = new Pen(
+            rumbleIntensity > 0.08f
+                ? Color.FromArgb(95, 255, 214, 83)
+                : Color.FromArgb(44, 120, 165, 235),
+            1.4f);
+        GfxHelpers.FillRoundedRect(g, chassisBg, bodyRect, 48f);
+        GfxHelpers.DrawRoundedRect(g, chassisPen, bodyRect, 48f);
     }
 
     private static void DrawShoulderBar(Graphics g, float x, float y, float w, float h, string label, float pressure)
     {
-        using var bg = new SolidBrush(Color.FromArgb(29, 44, 70));
-        using var fill = new SolidBrush(Color.FromArgb(255, 214, 83));
-        using var pen = new Pen(Color.FromArgb(62, 84, 120), 1f);
-        g.FillRectangle(bg, x, y, w, h);
-        if (pressure > 0.01f)
-            g.FillRectangle(fill, x, y, w * Math.Clamp(pressure, 0f, 1f), h);
-        g.DrawRectangle(pen, x, y, w, h);
+        var rect = new RectangleF(x, y, w, h);
+        using var bg = new SolidBrush(Color.FromArgb(205, 19, 29, 50));
+        using var pen = new Pen(Color.FromArgb(88, 122, 174), 1.2f);
+        GfxHelpers.FillRoundedRect(g, bg, rect, 12f);
+
+        var clamped = Math.Clamp(pressure, 0f, 1f);
+        if (clamped > 0.01f)
+        {
+            var fillRect = new RectangleF(x, y, Math.Max(16f, w * clamped), h);
+            using var fill = new LinearGradientBrush(
+                fillRect,
+                Color.FromArgb(255, 224, 108),
+                Color.FromArgb(240, 178, 42),
+                LinearGradientMode.Horizontal);
+            GfxHelpers.FillRoundedRect(g, fill, fillRect, 12f);
+        }
+
+        GfxHelpers.DrawRoundedRect(g, pen, rect, 12f);
 
         using var font = new Font("Segoe UI Semibold", 8.5f, FontStyle.Bold);
-        using var ink = new SolidBrush(pressure > 0.55f ? Color.FromArgb(20, 26, 38) : Color.FromArgb(236, 242, 255));
+        using var ink = new SolidBrush(clamped > 0.55f ? Color.FromArgb(20, 26, 38) : Color.FromArgb(236, 242, 255));
         var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-        g.DrawString($"{label} {(int)Math.Round(pressure * 100)}%", font, ink, new RectangleF(x, y, w, h), sf);
+        g.DrawString($"{label} {(int)Math.Round(clamped * 100)}%", font, ink, rect, sf);
     }
 
     private static void DrawShoulderPill(Graphics g, float x, float y, float w, float h, string label, bool pressed)
     {
-        using var bg = new SolidBrush(pressed ? Color.FromArgb(255, 214, 83) : Color.FromArgb(29, 44, 70));
-        using var pen = new Pen(pressed ? Color.FromArgb(255, 224, 130) : Color.FromArgb(62, 84, 120), 1f);
-        g.FillRectangle(bg, x, y, w, h);
-        g.DrawRectangle(pen, x, y, w, h);
+        var rect = new RectangleF(x, y, w, h);
+        using var bg = pressed
+            ? (Brush)new LinearGradientBrush(rect, Color.FromArgb(255, 224, 108), Color.FromArgb(240, 178, 42), LinearGradientMode.Vertical)
+            : new SolidBrush(Color.FromArgb(205, 23, 35, 58));
+        using var pen = new Pen(pressed ? Color.FromArgb(255, 236, 158) : Color.FromArgb(88, 122, 174), 1.2f);
+        GfxHelpers.FillRoundedRect(g, bg, rect, h / 2f);
+        GfxHelpers.DrawRoundedRect(g, pen, rect, h / 2f);
 
         using var font = new Font("Segoe UI Semibold", 8.5f, FontStyle.Bold);
         using var ink = new SolidBrush(pressed ? Color.FromArgb(20, 26, 38) : Color.FromArgb(236, 242, 255));
         var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-        g.DrawString(label, font, ink, new RectangleF(x, y, w, h), sf);
+        g.DrawString(label, font, ink, rect, sf);
     }
 
     private static void DrawStick(Graphics g, float cx, float cy, float r, string tag, double x, double y, bool clicked)
     {
-        using var well = new SolidBrush(Color.FromArgb(26, 41, 66));
-        using var ring = new Pen(clicked ? Color.FromArgb(114, 230, 164) : Color.FromArgb(72, 95, 132), clicked ? 2.5f : 1.3f);
+        using var well = new SolidBrush(Color.FromArgb(225, 14, 22, 39));
+        using var ring = new Pen(clicked ? Color.FromArgb(114, 230, 164) : Color.FromArgb(84, 114, 162), clicked ? 2.5f : 1.4f);
         g.FillEllipse(well, cx - r, cy - r, r * 2, r * 2);
         g.DrawEllipse(ring, cx - r, cy - r, r * 2, r * 2);
 
-        using var cross = new Pen(Color.FromArgb(52, 72, 104), 1f);
-        g.DrawLine(cross, cx - r * 0.7f, cy, cx + r * 0.7f, cy);
-        g.DrawLine(cross, cx, cy - r * 0.7f, cx, cy + r * 0.7f);
+        using var cross = new Pen(Color.FromArgb(52, 76, 114), 1f);
+        g.DrawLine(cross, cx - r * 0.72f, cy, cx + r * 0.72f, cy);
+        g.DrawLine(cross, cx, cy - r * 0.72f, cx, cy + r * 0.72f);
 
         var kx = cx + (float)(x * r * 0.62);
         var ky = cy - (float)(y * r * 0.62);
-        var kr = r * 0.36f;
-        using var knob = new SolidBrush(clicked ? Color.FromArgb(114, 230, 164) : Color.FromArgb(255, 214, 83));
-        g.FillEllipse(knob, kx - kr, ky - kr, kr * 2, kr * 2);
+        var kr = r * 0.37f;
+
+        if (Math.Abs(x) > 0.05 || Math.Abs(y) > 0.05)
+        {
+            using var vecPen = new Pen(Color.FromArgb(135, 96, 206, 255), 2f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+            g.DrawLine(vecPen, cx, cy, kx, ky);
+            using var halo = new SolidBrush(Color.FromArgb(55, 96, 206, 255));
+            g.FillEllipse(halo, kx - kr * 1.45f, ky - kr * 1.45f, kr * 2.9f, kr * 2.9f);
+        }
+
+        var knobRect = new RectangleF(kx - kr, ky - kr, kr * 2, kr * 2);
+        using var knob = new LinearGradientBrush(
+            knobRect,
+            clicked ? Color.FromArgb(132, 242, 180) : Color.FromArgb(255, 226, 112),
+            clicked ? Color.FromArgb(72, 198, 134) : Color.FromArgb(236, 174, 42),
+            LinearGradientMode.Vertical);
+        g.FillEllipse(knob, knobRect);
 
         using var font = new Font("Segoe UI", 8f, FontStyle.Bold);
-        using var ink = new SolidBrush(Color.FromArgb(156, 173, 201));
+        using var ink = new SolidBrush(Color.FromArgb(164, 184, 214));
         var sf = new StringFormat { Alignment = StringAlignment.Center };
         g.DrawString($"{tag} ({x:0.00}, {y:0.00})", font, ink, cx, cy + r + 6, sf);
     }
 
     private static void DrawDpad(Graphics g, float cx, float cy, float step, bool up, bool down, bool left, bool right)
     {
-        DrawDpadCell(g, cx, cy - step, 20, "▲", up);
-        DrawDpadCell(g, cx, cy + step, 20, "▼", down);
-        DrawDpadCell(g, cx - step, cy, 20, "◀", left);
-        DrawDpadCell(g, cx + step, cy, 20, "▶", right);
+        using var hub = new SolidBrush(Color.FromArgb(215, 22, 34, 56));
+        g.FillEllipse(hub, cx - 10, cy - 10, 20, 20);
+        DrawDpadCell(g, cx, cy - step, 21, "▲", up);
+        DrawDpadCell(g, cx, cy + step, 21, "▼", down);
+        DrawDpadCell(g, cx - step, cy, 21, "◀", left);
+        DrawDpadCell(g, cx + step, cy, 21, "▶", right);
     }
 
     private static void DrawDpadCell(Graphics g, float cx, float cy, float size, string label, bool active)
     {
         var rect = new RectangleF(cx - size / 2f, cy - size / 2f, size, size);
-        using var bg = new SolidBrush(active ? Color.FromArgb(255, 214, 83) : Color.FromArgb(30, 47, 74));
-        using var pen = new Pen(Color.FromArgb(65, 88, 124), 1f);
-        g.FillRectangle(bg, rect);
-        g.DrawRectangle(pen, rect.X, rect.Y, rect.Width, rect.Height);
+        using var bg = new SolidBrush(active ? Color.FromArgb(255, 214, 83) : Color.FromArgb(215, 28, 42, 68));
+        using var pen = new Pen(active ? Color.FromArgb(255, 238, 168) : Color.FromArgb(76, 106, 152), 1.1f);
+        GfxHelpers.FillRoundedRect(g, bg, rect, 6f);
+        GfxHelpers.DrawRoundedRect(g, pen, rect, 6f);
+
         using var font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
         using var ink = new SolidBrush(active ? Color.FromArgb(20, 26, 38) : Color.FromArgb(228, 236, 250));
         var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
@@ -651,21 +884,34 @@ internal sealed class GamepadPreviewPanel : Panel
 
     private static void DrawFaceDiamond(Graphics g, float cx, float cy, bool a, bool b, bool x, bool y)
     {
-        const float offset = 24f;
-        const float r = 13f;
-        DrawFaceButton(g, cx, cy - offset, r, "Y", Color.FromArgb(230, 189, 72), y);
-        DrawFaceButton(g, cx - offset, cy, r, "X", Color.FromArgb(90, 150, 224), x);
-        DrawFaceButton(g, cx + offset, cy, r, "B", Color.FromArgb(214, 92, 108), b);
-        DrawFaceButton(g, cx, cy + offset, r, "A", Color.FromArgb(84, 190, 145), a);
+        const float offset = 25f;
+        const float r = 13.5f;
+        DrawFaceButton(g, cx, cy - offset, r, "Y", Color.FromArgb(236, 194, 72), y);
+        DrawFaceButton(g, cx - offset, cy, r, "X", Color.FromArgb(90, 164, 240), x);
+        DrawFaceButton(g, cx + offset, cy, r, "B", Color.FromArgb(226, 94, 114), b);
+        DrawFaceButton(g, cx, cy + offset, r, "A", Color.FromArgb(84, 206, 152), a);
     }
 
     private static void DrawFaceButton(Graphics g, float cx, float cy, float r, string label, Color color, bool pressed)
     {
         var rect = new RectangleF(cx - r, cy - r, r * 2, r * 2);
-        using var fill = new SolidBrush(pressed ? color : Color.FromArgb(32, color));
-        using var pen = new Pen(color, pressed ? 2f : 1.3f);
+        if (pressed)
+        {
+            using var glow = new SolidBrush(Color.FromArgb(70, color));
+            g.FillEllipse(glow, cx - r * 1.35f, cy - r * 1.35f, r * 2.7f, r * 2.7f);
+        }
+
+        using var fill = new SolidBrush(pressed ? color : Color.FromArgb(36, color));
+        using var pen = new Pen(color, pressed ? 2.2f : 1.4f);
         g.FillEllipse(fill, rect);
         g.DrawEllipse(pen, rect);
+
+        if (!pressed)
+        {
+            using var gloss = new SolidBrush(Color.FromArgb(36, 255, 255, 255));
+            g.FillEllipse(gloss, cx - r * 0.55f, cy - r * 0.78f, r * 1.1f, r * 0.55f);
+        }
+
         using var font = new Font("Segoe UI", 9F, FontStyle.Bold);
         using var ink = new SolidBrush(pressed ? Color.FromArgb(16, 22, 34) : Color.FromArgb(236, 242, 255));
         var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
