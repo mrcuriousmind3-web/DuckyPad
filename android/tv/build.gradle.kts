@@ -45,7 +45,7 @@ android {
 }
 
 tasks.configureEach {
-    if (name == "preBuild") {
+    if (name == "preBuild" || name.endsWith("SourceSetPaths") || name.endsWith("Resources")) {
         dependsOn(syncSharedIcons)
     }
 }
