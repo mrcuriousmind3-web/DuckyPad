@@ -1266,6 +1266,7 @@
             <button type="button" class="wf-tab" data-wf="tv">📺 Android TV APK</button>
             <button type="button" class="wf-tab" data-wf="ios">🧭 iPhone &amp; iPad Web App</button>
             <button type="button" class="wf-tab" data-wf="duck">🦆 DuckStation Setup</button>
+            <button type="button" class="wf-tab" data-wf="mesen">🎮 Mesen Setup</button>
           </div>
 
           <div class="wf-pane active" data-wf-pane="win">
@@ -1344,6 +1345,22 @@
                 <tr><td>Port 2 Device</td><td>XInput/1 (Player 2)</td></tr>
                 <tr><td>Face Symbols</td><td>× / ○ / □ / △</td></tr>
                 <tr><td>Android TV DuckStation</td><td>Auto-detected as USB Gamepad</td></tr>
+              </table>
+            </div>
+          </div>
+
+          <div class="wf-pane" data-wf-pane="mesen">
+            <div class="step-list">
+              <div class="step-item"><div class="step-num">1</div><div><strong>Start DuckyPad.exe Before Mesen</strong><span>Launch <code>DuckyPad.exe</code> first so ViGEmBus registers <code>XInput #1</code> &amp; <code>XInput #2</code> before Mesen scans for controllers.</span></div></div>
+              <div class="step-item"><div class="step-num">2</div><div><strong>Switch Phone to Nintendo Profile</strong><span>Tap <code>Nintendo</code> in DuckyPad Mobile or Web so face buttons match NES/SNES/GBA (<code>B</code> bottom, <code>A</code> right, <code>Y</code> left, <code>X</code> top).</span></div></div>
+              <div class="step-item"><div class="step-num">3</div><div><strong>Bind Port 1 &amp; Port 2 in Mesen</strong><span>Open <strong>Settings → Input → Port 1 / Port 2 → Setup</strong>, click each control, and hold the phone button for ~0.3s so Mesen's 60Hz poller captures it cleanly.</span></div></div>
+            </div>
+            <div class="spec-box">
+              <table class="spec-table">
+                <tr><td>Port 1 Device</td><td>XInput #1 (Player 1)</td></tr>
+                <tr><td>Port 2 Device</td><td>XInput #2 (Player 2)</td></tr>
+                <tr><td>Recommended Profile</td><td>Nintendo (B/A/Y/X)</td></tr>
+                <tr><td>Supported Systems</td><td>NES / SNES / GB / GBA / PCE</td></tr>
               </table>
             </div>
           </div>
