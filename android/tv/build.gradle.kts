@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         applicationId = "com.mrcuriousmind.duckypad.tv"
-        minSdk = 23
+        minSdk = 24
         targetSdk = 34
         versionCode = 2
         versionName = "2.3.0"
