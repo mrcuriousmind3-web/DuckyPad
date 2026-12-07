@@ -398,8 +398,9 @@ class TvWebSocketServer(
         if (changed) {
             TvHostState.swapPlayerVisuals()
             notifySlotAssigned(requester, targetSlot)
-            if (otherSession != null && otherNewSlot != 0) {
-                notifySlotAssigned(otherSession!!, otherNewSlot)
+            val targetOther = otherSession
+            if (targetOther != null && otherNewSlot != 0) {
+                notifySlotAssigned(targetOther, otherNewSlot)
             }
         }
     }

@@ -282,7 +282,9 @@ object TvDriverBridge {
 
     fun buildAdbStarterCommand(context: Context): String {
         val pkg = context.packageName
-        return "adb shell \"P=\\$(pm path $pkg | head -n1 | cut -d: -f2); nohup env CLASSPATH=\\\"\\$P\\\" app_process /system/bin ${TvDriverDaemon::class.java.name} >/dev/null 2>&1 &\""
+        val cls = TvDriverDaemon::class.java.name
+        val d = '$'
+        return "adb shell 'P=${d}(pm path $pkg | head -n1 | cut -d: -f2); nohup env CLASSPATH=\"${d}P\" app_process /system/bin $cls >/dev/null 2>&1 &'"
     }
 
     fun syncDualModeSlots() {
