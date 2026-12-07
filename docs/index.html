@@ -1109,9 +1109,9 @@
         <div class="dock-pane" data-dock-pane="tv">
           <div class="tv-frame">
             <div>
-              <div style="display:inline-flex;gap:6px;align-items:center;font-size:11px;font-weight:850;color:#60ceff;background:rgba(96,206,255,0.12);border:1px solid rgba(96,206,255,0.3);padding:4px 10px;border-radius:999px;margin-bottom:10px;">📺 ANDROID TV · WI-FI ONLY</div>
-              <h3 style="margin:0 0 8px;font-size:22px;">Leanback Gamepad Receiver</h3>
-              <p style="margin:0;color:#9eb0d1;font-size:13px;line-height:1.6;">Designed specifically for Google TV &amp; Android TV. Uses Android's native Gamepad IME keyboard with zero extra permissions and zero USB tethering clutter.</p>
+              <div style="display:inline-flex;gap:6px;align-items:center;font-size:11px;font-weight:850;color:#60ceff;background:rgba(96,206,255,0.12);border:1px solid rgba(96,206,255,0.3);padding:4px 10px;border-radius:999px;margin-bottom:10px;">📺 ANDROID TV · PLUGGED-IN USB GAMEPAD</div>
+              <h3 style="margin:0 0 8px;font-size:22px;">Native USB HID Receiver (2-Player)</h3>
+              <p style="margin:0;color:#9eb0d1;font-size:13px;line-height:1.6;">Revamped from scratch with zero keyboard/IME hacks. Registers real Linux <code>/dev/uhid</code> &amp; <code>/dev/uinput</code> USB Xbox gamepads over Wi-Fi (via Shizuku, Root, or 1-line ADB) with full analog sticks &amp; triggers.</p>
             </div>
             <div style="border-radius:16px;border:1px solid rgba(96,206,255,0.28);background:rgba(12,24,48,0.85);padding:16px;display:grid;gap:10px;">
               <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;">
@@ -1119,12 +1119,12 @@
                 <span style="color:#72e6a4;">● Listening :47821</span>
               </div>
               <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;">
-                <span>Gamepad IME Status</span>
-                <span style="color:#ffd653;">Ready (Active Keyboard)</span>
+                <span>System InputDriver</span>
+                <span style="color:#ffd653;">Plugged-In USB HID (045E:02FD)</span>
               </div>
               <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;">
-                <span>Left Stick → D-Pad</span>
-                <span style="color:#60ceff;">ON (Remote-Friendly)</span>
+                <span>Player Slots &amp; Sticks</span>
+                <span style="color:#60ceff;">2P Dual · Full Analog + L2/R2</span>
               </div>
             </div>
           </div>
@@ -1302,15 +1302,15 @@
 
           <div class="wf-pane" data-wf-pane="tv">
             <div class="step-list">
-              <div class="step-item"><div class="step-num">1</div><div><strong>Install DuckyPad TV over Wi-Fi</strong><span>Zero USB tethering and zero extra permissions — strictly local Wi-Fi communication.</span></div></div>
-              <div class="step-item"><div class="step-num">2</div><div><strong>Enable Gamepad IME Keyboard</strong><span>Use the TV remote-friendly setup buttons to activate DuckyPad Wi-Fi Gamepad in Android TV Keyboard settings.</span></div></div>
-              <div class="step-item"><div class="step-num">3</div><div><strong>Play with Mobile APK or Safari</strong><span>Connect over Wi-Fi using the 6-digit PIN and verify live button presses on the TV monitor.</span></div></div>
+              <div class="step-item"><div class="step-num">1</div><div><strong>Install DuckyPad TV over Wi-Fi</strong><span>Zero keyboard/IME hacks — DuckyPad TV mounts a real virtual USB Xbox controller into Android's kernel input system.</span></div></div>
+              <div class="step-item"><div class="step-num">2</div><div><strong>Authorize USB Driver Once</strong><span>Tap Authorize with <strong>Shizuku</strong> (Wireless Debugging), tap <strong>Try Root (su)</strong>, or run the 1-line <code>adb shell</code> command shown on TV.</span></div></div>
+              <div class="step-item"><div class="step-num">3</div><div><strong>Play 1P or 2P Over Wi-Fi</strong><span>Connect up to two phones (Mobile APK or Safari) with full analog thumbsticks &amp; triggers in DuckStation, RetroArch, or TV games.</span></div></div>
             </div>
             <div class="spec-box">
               <table class="spec-table">
                 <tr><td>Transport</td><td>Wi-Fi Only (:47821)</td></tr>
-                <tr><td>Input Driver</td><td>Android Gamepad IME</td></tr>
-                <tr><td>TV Navigation</td><td>DPAD Center / Back toggle</td></tr>
+                <tr><td>System Driver</td><td>/dev/uhid &amp; /dev/uinput USB HID</td></tr>
+                <tr><td>Players &amp; Analog</td><td>2P Dual · Full Analog Sticks</td></tr>
                 <tr><td>Download</td><td>DuckyPad-TV.apk</td></tr>
               </table>
             </div>
@@ -1343,7 +1343,7 @@
                 <tr><td>Port 1 Device</td><td>XInput/0 (Player 1)</td></tr>
                 <tr><td>Port 2 Device</td><td>XInput/1 (Player 2)</td></tr>
                 <tr><td>Face Symbols</td><td>× / ○ / □ / △</td></tr>
-                <tr><td>Android TV DuckStation</td><td>Map Gamepad IME keys</td></tr>
+                <tr><td>Android TV DuckStation</td><td>Auto-detected as USB Gamepad</td></tr>
               </table>
             </div>
           </div>
@@ -1381,9 +1381,9 @@
 
           <article class="dl-card reveal">
             <div>
-              <span class="ver-pill">ANDROID TV · WI-FI ONLY</span>
+              <span class="ver-pill">ANDROID TV · USB HID OVER WI-FI</span>
               <h3>Android TV &amp; Google TV</h3>
-              <p>Leanback TV host APK connecting purely over Wi-Fi via Gamepad IME with remote-friendly setup and live key visualization.</p>
+              <p>Revamped 10-foot TV host that mounts Player 1 &amp; 2 virtual plugged-in USB Xbox controllers over Wi-Fi (Shizuku / Root / ADB) with full analog sticks.</p>
             </div>
             <a class="btn btn-blue" href="https://github.com/mrcuriousmind3-web/DuckyPad/releases/download/tv-latest/DuckyPad-TV.apk">↓ Download TV APK</a>
           </article>
@@ -1409,8 +1409,8 @@
             <p>Yes! Because the PC host exposes standard local WebSockets for both the Android app and built-in Web App, Player 1 and Player 2 can mix Android APK, USB tethering, and iOS/iPadOS Safari freely.</p>
           </details>
           <details>
-            <summary>Why is the Android TV APK Wi-Fi only?</summary>
-            <p>Android TV runs cleanly on your home Wi-Fi with zero extra USB/ADB permissions. Pair from your phone using the Radar or IP address and enable DuckyPad Wi-Fi Gamepad in TV Keyboard settings.</p>
+            <summary>How does Android TV recognize phones as plugged-in USB controllers?</summary>
+            <p>DuckyPad TV no longer uses a keyboard/IME workaround. Instead, it creates genuine kernel <code>/dev/uhid</code> / <code>/dev/uinput</code> USB HID gamepads (via Shizuku, Root, or a 1-line ADB shell command), so Android TV games and emulators treat Player 1 &amp; Player 2 like physical USB controllers with full analog sticks and triggers.</p>
           </details>
           <details>
             <summary>Are stick curves, themes, and custom button layouts saved?</summary>
