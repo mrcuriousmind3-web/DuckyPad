@@ -277,6 +277,7 @@ internal sealed class ControllerServer : IDisposable
                 }
                 else
                 {
+                    // Ensure this device doesn't stay registered in the other slot too.
                     if (assignedSlot == 1 && _slot2 is not null && string.Equals(_slot2.DeviceId, deviceId, StringComparison.Ordinal))
                     {
                         toClose.Add(_slot2);
@@ -358,9 +359,11 @@ internal sealed class ControllerServer : IDisposable
         }
         catch (WebSocketException)
         {
+            // Client closed or switched networks.
         }
         catch (OperationCanceledException)
         {
+            // Session cancelled on replacement or PIN reset.
         }
         finally
         {
@@ -392,6 +395,7 @@ internal sealed class ControllerServer : IDisposable
         if (requestedSlot == 1) return 1;
         if (requestedSlot == 2) return 2;
 
+        // Auto slot assignment: preserve reconnect slot by deviceId first.
         if (!_multiPlayerEnabled) return 1;
         if (_slot1 is not null && string.Equals(_slot1.DeviceId, deviceId, StringComparison.Ordinal))
             return 1;
@@ -655,10 +659,7 @@ internal sealed class ControllerServer : IDisposable
                         if (!string.IsNullOrWhiteSpace(control))
                         {
                             var isDown = downElement.GetBoolean();
-                            if (control is "l2" or "r2")
-                                pad.SetTrigger(control, isDown ? 1d : 0d);
-                            else
-                                pad.SetButton(control, isDown);
+                            ApplyButtonWithProfile(session, pad, control, isDown);
                         }
                     }
                     break;
@@ -695,13 +696,37 @@ internal sealed class ControllerServer : IDisposable
         }
         catch (JsonException)
         {
+            // Ignore malformed packets without interrupting the controller session.
         }
+    }
+
+    private static void ApplyButtonWithProfile(ActiveSession session, VirtualGamepad pad, string control, bool isDown)
+    {
+        if (isDown || !string.Equals(session.Profile, "mesen", StringComparison.Ordinal))
+        {
+            if (control is "l2" or "r2")
+                pad.SetTrigger(control, isDown ? 1d : 0d);
+            else
+                pad.SetButton(control, isDown);
+            return;
+        }
+
+        // In Mesen mode, ensure at least ~65ms pulse so 60Hz XInput polling never misses fast taps.
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(65).ConfigureAwait(false);
+            if (control is "l2" or "r2")
+                pad.SetTrigger(control, 0d);
+            else
+                pad.SetButton(control, false);
+        });
     }
 
     private static string NormalizeProfile(string? profile) => profile switch
     {
         "duckstation" => "duckstation",
         "nintendo" => "nintendo",
+        "mesen" => "mesen",
         _ => "pc"
     };
 
