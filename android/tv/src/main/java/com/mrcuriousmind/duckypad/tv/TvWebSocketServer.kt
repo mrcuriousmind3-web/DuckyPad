@@ -17,8 +17,8 @@ import java.security.MessageDigest
 import kotlin.concurrent.thread
 
 /**
- * Pure Kotlin HTTP + RFC 6455 WebSocket host for Android TV (Wi-Fi only).
- * Serves both Web/iOS controller assets and native Android Mobile WebSocket sessions.
+ * Pure Kotlin HTTP + RFC 6455 WebSocket host for Android TV (Wi-Fi only, 2-Player Dual USB Controller).
+ * Mirrors the desktop Windows protocol (`player`/`preferredPlayer`, `switch_player`, `slot_assigned`, full analog sticks & triggers).
  */
 class TvWebSocketServer(
     private val context: Context,
@@ -26,13 +26,23 @@ class TvWebSocketServer(
 ) {
     private val wsGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
+    private class ActiveSession(
+        val socket: Socket,
+        val output: OutputStream,
+        val writeLock: Any,
+        val clientLabel: String,
+        val deviceId: String,
+        @Volatile var playerSlot: Int,
+        @Volatile var profile: String = "pc"
+    )
+
     @Volatile
     private var running = false
     private var serverSocket: ServerSocket? = null
 
-    private val clientLock = Any()
-    private var activeClientSocket: Socket? = null
-    private var activeWriteLock: Any? = null
+    private val sessionLock = Any()
+    private var slot1Session: ActiveSession? = null
+    private var slot2Session: ActiveSession? = null
 
     fun start() {
         if (running) return
@@ -60,20 +70,51 @@ class TvWebSocketServer(
         }
     }
 
-    fun disconnectCurrentClient(reason: String) {
-        val sock: Socket?
-        synchronized(clientLock) {
-            sock = activeClientSocket
-            activeClientSocket = null
-            activeWriteLock = null
+    fun disconnectAllClients() {
+        val toClose = mutableListOf<ActiveSession>()
+        synchronized(sessionLock) {
+            slot1Session?.let { toClose.add(it); slot1Session = null }
+            slot2Session?.let { toClose.add(it); slot2Session = null }
         }
-        try { sock?.close() } catch (_: Exception) {}
-        TvHostState.setConnection(false)
+        for (s in toClose) closeSessionSocket(s)
+        TvHostState.setConnection(1, false)
+        TvHostState.setConnection(2, false)
+    }
+
+    fun disconnectSlot(slot: Int) {
+        val target: ActiveSession?
+        synchronized(sessionLock) {
+            target = if (slot == 2) {
+                slot2Session.also { slot2Session = null }
+            } else {
+                slot1Session.also { slot1Session = null }
+            }
+        }
+        target?.let { closeSessionSocket(it) }
+        TvHostState.setConnection(slot, false)
+    }
+
+    fun swapPlayers() {
+        val s1: ActiveSession?
+        val s2: ActiveSession?
+        synchronized(sessionLock) {
+            if (!TvHostState.multiPlayerEnabled) return
+            s1 = slot1Session
+            s2 = slot2Session
+            if (s1 == null && s2 == null) return
+            slot1Session = s2
+            slot2Session = s1
+            slot1Session?.playerSlot = 1
+            slot2Session?.playerSlot = 2
+        }
+        TvHostState.swapPlayerVisuals()
+        s2?.let { notifySlotAssigned(it, 1) }
+        s1?.let { notifySlotAssigned(it, 2) }
     }
 
     fun stop() {
         running = false
-        disconnectCurrentClient("Server stopping")
+        disconnectAllClients()
         try { serverSocket?.close() } catch (_: Exception) {}
         serverSocket = null
     }
@@ -82,7 +123,7 @@ class TvWebSocketServer(
         val input = BufferedInputStream(socket.getInputStream())
         val output = socket.getOutputStream()
         val writeLock = Any()
-        var registeredAsActive = false
+        var session: ActiveSession? = null
 
         try {
             val requestHeaders = readHttpHeaders(input) ?: return
@@ -120,9 +161,18 @@ class TvWebSocketServer(
                 socket.soTimeout = 6000
                 val pairFrame = readFrame(input) ?: return
                 if (pairFrame.opcode != 1) return
-                val pairJson = try { JSONObject(String(pairFrame.payload, StandardCharsets.UTF_8)) } catch (_: Exception) { return }
+                val pairJson = try {
+                    JSONObject(String(pairFrame.payload, StandardCharsets.UTF_8))
+                } catch (_: Exception) {
+                    return
+                }
+
                 if (pairJson.optString("type") != "pair" || pairJson.optString("pin") != TvHostState.pin) {
-                    sendTextFrame(output, writeLock, JSONObject().put("type", "error").put("message", "That PIN is not correct.").toString())
+                    sendTextFrame(
+                        output,
+                        writeLock,
+                        JSONObject().put("type", "error").put("message", "That PIN is not correct.").toString()
+                    )
                     sendCloseFrame(output, writeLock)
                     return
                 }
@@ -132,31 +182,82 @@ class TvWebSocketServer(
                     "web" -> "Web / Safari"
                     else -> "Phone"
                 }
-
-                var previousSocket: Socket? = null
-                synchronized(clientLock) {
-                    previousSocket = activeClientSocket
-                    activeClientSocket = socket
-                    activeWriteLock = writeLock
-                    registeredAsActive = true
+                val deviceId = pairJson.optString("deviceId", "").take(64).ifBlank {
+                    socket.inetAddress?.hostAddress ?: System.nanoTime().toString()
                 }
-                try { previousSocket?.close() } catch (_: Exception) {}
+                val requestedSlot = when {
+                    pairJson.has("player") -> pairJson.optInt("player", 0)
+                    pairJson.has("preferredPlayer") -> pairJson.optInt("preferredPlayer", 0)
+                    else -> 0
+                }
+
+                val toReplace = mutableListOf<ActiveSession>()
+                var rejection: String? = null
+                var assignedSlot = 1
+
+                synchronized(sessionLock) {
+                    if (requestedSlot == 2 && !TvHostState.multiPlayerEnabled) {
+                        rejection = "TV host is in 1-Player mode. Enable 2P Dual on TV first."
+                    } else {
+                        val resolved = resolveTargetSlotLocked(requestedSlot, deviceId)
+                        if (resolved <= 0) {
+                            rejection = "Player 1 and Player 2 slots are both active. Pick P1 or P2 explicitly to take over."
+                        } else {
+                            assignedSlot = resolved
+                            if (assignedSlot == 1 && slot2Session?.deviceId == deviceId) {
+                                slot2Session?.let { toReplace.add(it) }
+                                slot2Session = null
+                                TvHostState.setConnection(2, false)
+                            } else if (assignedSlot == 2 && slot1Session?.deviceId == deviceId) {
+                                slot1Session?.let { toReplace.add(it) }
+                                slot1Session = null
+                                TvHostState.setConnection(1, false)
+                            }
+
+                            val newSess = ActiveSession(socket, output, writeLock, clientLabel, deviceId, assignedSlot)
+                            if (assignedSlot == 2) {
+                                slot2Session?.let { toReplace.add(it) }
+                                slot2Session = newSess
+                            } else {
+                                slot1Session?.let { toReplace.add(it) }
+                                slot1Session = newSess
+                            }
+                            session = newSess
+                        }
+                    }
+                }
+
+                if (rejection != null) {
+                    sendTextFrame(
+                        output,
+                        writeLock,
+                        JSONObject().put("type", "error").put("message", rejection).toString()
+                    )
+                    sendCloseFrame(output, writeLock)
+                    return
+                }
+
+                val active = session ?: return
+                for (old in toReplace) closeSessionSocket(old)
 
                 socket.soTimeout = 30000
-                TvHostState.setConnection(true, clientLabel)
+                TvHostState.setConnection(active.playerSlot, true, clientLabel)
 
+                val maxPlayers = if (TvHostState.multiPlayerEnabled) 2 else 1
                 val pairedPayload = JSONObject()
                     .put("type", "paired")
                     .put("host", "tv")
                     .put("hostName", Build.MODEL ?: "Android TV")
                     .put("wifiOnly", true)
-                    .put("player", 1)
-                    .put("maxPlayers", 1)
-                    .put("profile", TvHostState.activeProfile)
-                    .put("gamepadReady", true)
-                    .put("gamepadStatus", if (TvHostState.imeReady) "DuckyPad TV Gamepad active" else "Enable DuckyPad TV Keyboard in TV settings")
+                    .put("player", active.playerSlot)
+                    .put("maxPlayers", maxPlayers)
+                    .put("p1Connected", TvHostState.player1.connected)
+                    .put("p2Connected", TvHostState.player2.connected)
+                    .put("profile", active.profile)
+                    .put("gamepadReady", TvHostState.driverReady)
+                    .put("gamepadStatus", TvHostState.driverMode)
                     .put("supportsRumble", false)
-                    .put("supportsAnalog", false)
+                    .put("supportsAnalog", true)
                     .toString()
                 sendTextFrame(output, writeLock, pairedPayload)
 
@@ -167,13 +268,8 @@ class TvWebSocketServer(
                             sendCloseFrame(output, writeLock)
                             break
                         }
-                        0x9 -> {
-                            sendPongFrame(output, writeLock, frame.payload)
-                        }
-                        0x1 -> {
-                            val msg = String(frame.payload, StandardCharsets.UTF_8)
-                            handleWsMessage(msg, output, writeLock)
-                        }
+                        0x9 -> sendPongFrame(output, writeLock, frame.payload)
+                        0x1 -> handleWsMessage(active, String(frame.payload, StandardCharsets.UTF_8))
                     }
                 }
             } else {
@@ -181,44 +277,69 @@ class TvWebSocketServer(
             }
         } catch (_: Exception) {
         } finally {
-            if (registeredAsActive) {
-                var wasActive = false
-                synchronized(clientLock) {
-                    if (activeClientSocket === socket) {
-                        activeClientSocket = null
-                        activeWriteLock = null
-                        wasActive = true
+            val active = session
+            if (active != null) {
+                var clearedSlot = 0
+                synchronized(sessionLock) {
+                    if (slot1Session === active) {
+                        slot1Session = null
+                        clearedSlot = 1
+                    } else if (slot2Session === active) {
+                        slot2Session = null
+                        clearedSlot = 2
                     }
                 }
-                if (wasActive) {
-                    TvHostState.setConnection(false)
+                if (clearedSlot > 0) {
+                    TvHostState.setConnection(clearedSlot, false)
                 }
             }
             try { socket.close() } catch (_: Exception) {}
         }
     }
 
-    private fun handleWsMessage(text: String, output: OutputStream, writeLock: Any) {
+    private fun resolveTargetSlotLocked(requestedSlot: Int, deviceId: String): Int {
+        if (requestedSlot == 1 || requestedSlot == 2) return requestedSlot
+        if (!TvHostState.multiPlayerEnabled) return 1
+        if (slot1Session?.deviceId == deviceId) return 1
+        if (slot2Session?.deviceId == deviceId) return 2
+        if (slot1Session == null) return 1
+        if (slot2Session == null) return 2
+        return -1
+    }
+
+    private fun handleWsMessage(session: ActiveSession, text: String) {
         val json = try { JSONObject(text) } catch (_: Exception) { return }
         when (json.optString("type")) {
             "ping" -> {
                 if (json.has("id")) {
                     val pong = JSONObject().put("type", "pong").put("id", json.get("id")).toString()
-                    sendTextFrame(output, writeLock, pong)
+                    try { sendTextFrame(session.output, session.writeLock, pong) } catch (_: Exception) {}
                 }
             }
-            "profile" -> TvHostState.setProfile(json.optString("profile", "pc"))
-            "reset" -> TvHostState.resetControls()
+            "switch_player" -> {
+                val target = if (json.has("player")) {
+                    json.optInt("player", session.playerSlot)
+                } else {
+                    if (session.playerSlot == 1) 2 else 1
+                }
+                handleSwitchPlayerRequest(session, target)
+            }
+            "profile" -> {
+                val p = json.optString("profile", "pc")
+                session.profile = p
+                TvHostState.setProfile(session.playerSlot, p)
+            }
+            "reset" -> TvHostState.resetControls(session.playerSlot)
             "button" -> {
                 val control = json.optString("control")
                 if (control.isNotBlank() && json.has("down")) {
-                    TvHostState.updateButton(control, json.optBoolean("down", false))
+                    TvHostState.updateButton(session.playerSlot, control, json.optBoolean("down", false))
                 }
             }
             "trigger" -> {
                 val control = json.optString("control")
                 if (control.isNotBlank() && json.has("value")) {
-                    TvHostState.updateTrigger(control, json.optDouble("value", 0.0).toFloat())
+                    TvHostState.updateTrigger(session.playerSlot, control, json.optDouble("value", 0.0).toFloat())
                 }
             }
             "stick" -> {
@@ -226,25 +347,103 @@ class TvWebSocketServer(
                 if (stick == "left" || stick == "right") {
                     val x = json.optDouble("x", 0.0).toFloat()
                     val y = json.optDouble("y", 0.0).toFloat()
-                    TvHostState.updateStick(stick, x, y)
+                    TvHostState.updateStick(session.playerSlot, stick, x, y)
                 }
             }
         }
     }
 
+    private fun handleSwitchPlayerRequest(requester: ActiveSession, targetSlot: Int) {
+        if (!TvHostState.multiPlayerEnabled || (targetSlot != 1 && targetSlot != 2)) {
+            notifySlotAssigned(requester, requester.playerSlot)
+            return
+        }
+        var otherSession: ActiveSession? = null
+        var otherNewSlot = 0
+        var changed = false
+
+        synchronized(sessionLock) {
+            val cur = when {
+                slot1Session === requester -> 1
+                slot2Session === requester -> 2
+                else -> 0
+            }
+            if (cur == 0 || cur == targetSlot) {
+                notifySlotAssigned(requester, requester.playerSlot)
+                return
+            }
+
+            changed = true
+            if (targetSlot == 2) {
+                otherSession = slot2Session
+                slot2Session = requester
+                slot1Session = otherSession
+                requester.playerSlot = 2
+                otherSession?.let {
+                    it.playerSlot = 1
+                    otherNewSlot = 1
+                }
+            } else {
+                otherSession = slot1Session
+                slot1Session = requester
+                slot2Session = otherSession
+                requester.playerSlot = 1
+                otherSession?.let {
+                    it.playerSlot = 2
+                    otherNewSlot = 2
+                }
+            }
+        }
+
+        if (changed) {
+            TvHostState.swapPlayerVisuals()
+            notifySlotAssigned(requester, targetSlot)
+            if (otherSession != null && otherNewSlot != 0) {
+                notifySlotAssigned(otherSession!!, otherNewSlot)
+            }
+        }
+    }
+
+    private fun notifySlotAssigned(session: ActiveSession, slot: Int) {
+        val payload = JSONObject()
+            .put("type", "slot_assigned")
+            .put("player", slot)
+            .put("maxPlayers", if (TvHostState.multiPlayerEnabled) 2 else 1)
+            .toString()
+        thread(isDaemon = true) {
+            try {
+                sendTextFrame(session.output, session.writeLock, payload)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun closeSessionSocket(session: ActiveSession) {
+        try {
+            sendCloseFrame(session.output, session.writeLock)
+        } catch (_: Exception) {
+        }
+        try {
+            session.socket.close()
+        } catch (_: Exception) {
+        }
+    }
+
     private fun serveHttpRequest(rawPath: String, output: OutputStream) {
         if (rawPath == "/api/status") {
+            val maxP = if (TvHostState.multiPlayerEnabled) 2 else 1
             val statusJson = JSONObject()
                 .put("app", "DuckyPad")
                 .put("host", "tv")
                 .put("hostName", Build.MODEL ?: "Android TV")
                 .put("wifiOnly", true)
-                .put("maxPlayers", 1)
-                .put("p1Connected", TvHostState.isPhoneConnected)
-                .put("p2Connected", false)
-                .put("phoneConnected", TvHostState.isPhoneConnected)
-                .put("gamepadReady", TvHostState.imeReady)
-                .put("profile", TvHostState.activeProfile)
+                .put("maxPlayers", maxP)
+                .put("p1Connected", TvHostState.player1.connected)
+                .put("p2Connected", TvHostState.player2.connected)
+                .put("phoneConnected", TvHostState.isAnyPhoneConnected)
+                .put("gamepadReady", TvHostState.driverReady)
+                .put("gamepadMode", TvHostState.driverMode)
+                .put("profile", TvHostState.player1.profile)
                 .toString()
                 .toByteArray(StandardCharsets.UTF_8)
             writeHttpResponse(output, "200 OK", "application/json; charset=utf-8", statusJson)

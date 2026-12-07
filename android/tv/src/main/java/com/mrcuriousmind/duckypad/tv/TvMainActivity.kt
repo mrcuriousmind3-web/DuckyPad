@@ -1,21 +1,22 @@
 package com.mrcuriousmind.duckypad.tv
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.provider.Settings
 import android.view.Gravity
-import android.view.View
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.WindowManager
-import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -23,23 +24,31 @@ import android.widget.TextView
 import android.widget.Toast
 
 /**
- * 10-foot Android TV Host & Pairing UI (Wi-Fi only, no USB tethering).
+ * 10-foot Android TV Host Dashboard (Wi-Fi Only, Dual Plugged-In USB Gamepad Architecture).
+ * Completely replaces the old keyboard/IME approach with genuine kernel /dev/uhid + /dev/uinput USB gamepads.
  */
 class TvMainActivity : Activity() {
-    private val bg = Color.rgb(10, 16, 29)
-    private val card = Color.rgb(20, 31, 51)
+    private val bgTop = Color.rgb(14, 24, 48)
+    private val bgBot = Color.rgb(5, 10, 22)
+    private val card = Color.rgb(16, 27, 49)
+    private val well = Color.rgb(9, 16, 32)
     private val yellow = Color.rgb(255, 214, 83)
+    private val sky = Color.rgb(96, 206, 255)
     private val green = Color.rgb(114, 230, 164)
+    private val coral = Color.rgb(255, 124, 148)
     private val brightInk = Color.rgb(244, 247, 255)
-    private val muted = Color.rgb(153, 170, 198)
+    private val muted = Color.rgb(154, 172, 204)
 
     private val handler = Handler(Looper.getMainLooper())
+    private lateinit var driverStatusView: TextView
+    private lateinit var driverDetailView: TextView
+    private lateinit var osDeviceListView: TextView
     private lateinit var addressView: TextView
     private lateinit var pinView: TextView
-    private lateinit var phoneStatusView: TextView
-    private lateinit var imeStatusView: TextView
-    private lateinit var modeToggleButton: Button
-    private lateinit var stickDpadButton: Button
+    private lateinit var squadStatusView: TextView
+    private lateinit var primaryDriverBtn: Button
+    private lateinit var rootDriverBtn: Button
+    private lateinit var multiModeBtn: Button
     private lateinit var previewView: TvLivePreviewView
 
     private val stateListener: () -> Unit = {
@@ -48,8 +57,9 @@ class TvMainActivity : Activity() {
 
     private val periodicRefresh = object : Runnable {
         override fun run() {
+            TvDriverBridge.refreshAuto(applicationContext)
             refreshUi()
-            handler.postDelayed(this, 2000L)
+            handler.postDelayed(this, 3000L)
         }
     }
 
@@ -63,8 +73,9 @@ class TvMainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         TvHostState.addListener(stateListener)
+        TvDriverBridge.refreshAuto(applicationContext)
         refreshUi()
-        handler.postDelayed(periodicRefresh, 2000L)
+        handler.postDelayed(periodicRefresh, 3000L)
     }
 
     override fun onPause() {
@@ -73,201 +84,312 @@ class TvMainActivity : Activity() {
         super.onPause()
     }
 
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (isDuckyPadHardwareDevice(event.device)) {
+            val act = if (event.action == KeyEvent.ACTION_DOWN) "DOWN" else "UP"
+            val name = KeyEvent.keyCodeToString(event.keyCode).removePrefix("KEYCODE_")
+            TvHostState.recordOsVerifiedEvent(
+                "OS USB INPUT · Dev#${event.deviceId} (${event.device?.name}) · $name $act"
+            )
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        if (isDuckyPadHardwareDevice(ev.device)) {
+            val lx = String.format("%.2f", ev.getAxisValue(MotionEvent.AXIS_X))
+            val ly = String.format("%.2f", -ev.getAxisValue(MotionEvent.AXIS_Y))
+            val rx = String.format("%.2f", ev.getAxisValue(MotionEvent.AXIS_Z))
+            val ry = String.format("%.2f", -ev.getAxisValue(MotionEvent.AXIS_RZ))
+            val lt = String.format("%.2f", ev.getAxisValue(MotionEvent.AXIS_LTRIGGER).coerceAtLeast(ev.getAxisValue(MotionEvent.AXIS_BRAKE)))
+            val rt = String.format("%.2f", ev.getAxisValue(MotionEvent.AXIS_RTRIGGER).coerceAtLeast(ev.getAxisValue(MotionEvent.AXIS_GAS)))
+            TvHostState.recordOsVerifiedEvent(
+                "OS USB AXIS · Dev#${ev.deviceId} · LS($lx,$ly) RS($rx,$ry) LT=$lt RT=$rt"
+            )
+            return true
+        }
+        return super.dispatchGenericMotionEvent(ev)
+    }
+
+    private fun isDuckyPadHardwareDevice(dev: InputDevice?): Boolean {
+        if (dev == null) return false
+        return dev.name.contains("DuckyPad", ignoreCase = true) ||
+            (dev.vendorId == 0x045E && dev.productId == 0x02FD)
+    }
+
     private fun buildLayout() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(28), dp(22), dp(28), dp(22))
+            setPadding(dp(24), dp(18), dp(24), dp(18))
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(18, 30, 52), bg)
+                intArrayOf(bgTop, bgBot)
             )
         }
 
-        // Left Control & Pairing Column
-        val leftScroll = ScrollView(this).apply {
-            isFillViewport = true
-        }
+        val leftScroll = ScrollView(this).apply { isFillViewport = true }
         val leftCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 0, dp(14), 0)
+            setPadding(0, 0, dp(14), dp(8))
         }
         leftScroll.addView(leftCol)
 
-        val header = TextView(this).apply {
-            text = "🦆  DuckyPad TV"
-            textSize = 26f
+        val titleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        titleRow.addView(TextView(this).apply {
+            text = "🦆 DuckyPad TV"
+            textSize = 24f
             setTextColor(yellow)
             typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
-        }
-        leftCol.addView(header)
+        })
+        titleRow.addView(TextView(this).apply {
+            text = "  USB HID · Wi-Fi"
+            textSize = 11f
+            setTextColor(sky)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+        })
+        leftCol.addView(titleRow)
 
-        val sub = TextView(this).apply {
-            text = "Wi-Fi Only · Control Android TV games & emulators from your phone"
-            textSize = 13f
+        leftCol.addView(TextView(this).apply {
+            text = "Treats connected phones as plugged-in USB Xbox controllers — zero keyboard switching."
+            textSize = 12f
             setTextColor(muted)
-            setPadding(0, dp(2), 0, dp(12))
-        }
-        leftCol.addView(sub)
-
-        val infoCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = boxDrawable(card, 16, Color.rgb(52, 72, 106))
-        }
-        leftCol.addView(infoCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-
-        infoCard.addView(sectionLabel("TV WI-FI ADDRESS (AUTO-DISCOVERED ON SAME WI-FI)"))
-        addressView = TextView(this).apply {
-            textSize = 14f
-            setTextColor(brightInk)
-            typeface = Typeface.MONOSPACE
-            setPadding(dp(10), dp(8), dp(10), dp(8))
-            background = boxDrawable(Color.rgb(10, 19, 34), 10, Color.rgb(45, 64, 96))
-        }
-        infoCard.addView(addressView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(6)
-            bottomMargin = dp(10)
+            setPadding(0, dp(2), 0, dp(10))
         })
 
-        infoCard.addView(sectionLabel("SIX-DIGIT PAIRING PIN"))
+        val driverCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = boxDrawable(card, 16, Color.rgb(54, 78, 120))
+        }
+        leftCol.addView(driverCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+
+        driverCard.addView(sectionLabel("SYSTEM USB CONTROLLER DRIVER"))
+        driverStatusView = TextView(this).apply {
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, dp(4), 0, dp(2))
+        }
+        driverCard.addView(driverStatusView)
+
+        driverDetailView = TextView(this).apply {
+            textSize = 11.5f
+            setTextColor(muted)
+            setPadding(0, 0, 0, dp(6))
+        }
+        driverCard.addView(driverDetailView)
+
+        osDeviceListView = TextView(this).apply {
+            textSize = 11f
+            typeface = Typeface.MONOSPACE
+            setTextColor(brightInk)
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+            background = boxDrawable(well, 10, Color.rgb(42, 62, 96))
+        }
+        driverCard.addView(osDeviceListView)
+
+        primaryDriverBtn = tvButton("⚡ Activate / Authorize USB Driver (Shizuku)", primary = true) {
+            val st = TvDriverBridge.getShizukuStatus(this)
+            if (st.installed && !st.running) {
+                val launch = packageManager.getLaunchIntentForPackage(TvDriverBridge.SHIZUKU_PACKAGE)
+                if (launch != null) {
+                    startActivity(launch)
+                    Toast.makeText(this, "Start Shizuku via Wireless Debugging, then return to DuckyPad TV.", Toast.LENGTH_LONG).show()
+                    return@tvButton
+                }
+            }
+            val msg = TvDriverBridge.requestShizukuOrBind(this)
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+            refreshUi()
+        }
+        driverCard.addView(primaryDriverBtn, buttonParams(topDp = 8))
+
+        val secondaryRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        rootDriverBtn = tvButton("Try Root (su)", primary = false) {
+            Toast.makeText(this, "Requesting root (su) USB driver…", Toast.LENGTH_SHORT).show()
+            TvDriverBridge.tryStartWithRoot(this) { _, msg ->
+                handler.post {
+                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                    refreshUi()
+                }
+            }
+        }
+        val adbGuideBtn = tvButton("ADB / Setup Guide", primary = false) {
+            showSetupGuideDialog()
+        }
+        secondaryRow.addView(rootDriverBtn, LinearLayout.LayoutParams(0, dp(40), 1f).apply { rightMargin = dp(6) })
+        secondaryRow.addView(adbGuideBtn, LinearLayout.LayoutParams(0, dp(40), 1f).apply { leftMargin = dp(6) })
+        driverCard.addView(secondaryRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(6)
+        })
+
+        val pairCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = boxDrawable(card, 16, Color.rgb(54, 78, 120))
+        }
+        leftCol.addView(pairCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(10)
+        })
+
+        pairCard.addView(sectionLabel("WI-FI PAIR · AUTO-DISCOVERED ON SAME WI-FI"))
+        addressView = TextView(this).apply {
+            textSize = 12.5f
+            setTextColor(brightInk)
+            typeface = Typeface.MONOSPACE
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+            background = boxDrawable(well, 10, Color.rgb(42, 62, 96))
+        }
+        pairCard.addView(addressView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(5)
+            bottomMargin = dp(8)
+        })
+
+        val pinRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         pinView = TextView(this).apply {
-            textSize = 28f
-            letterSpacing = 0.25f
+            textSize = 24f
+            letterSpacing = 0.22f
             gravity = Gravity.CENTER
             setTextColor(yellow)
             typeface = Typeface.create("monospace", Typeface.BOLD)
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            background = boxDrawable(Color.rgb(10, 19, 34), 10, Color.rgb(45, 64, 96))
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            background = boxDrawable(well, 10, Color.rgb(66, 92, 134))
         }
-        infoCard.addView(pinView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+        squadStatusView = TextView(this).apply {
+            textSize = 12f
+            setTextColor(brightInk)
+            setPadding(dp(10), 0, 0, 0)
+        }
+        pinRow.addView(pinView, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        pinRow.addView(squadStatusView, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.15f))
+        pairCard.addView(pinRow)
+
+        multiModeBtn = tvButton("", primary = false) {
+            TvServerManager.setMultiPlayerMode(!TvHostState.multiPlayerEnabled)
+            refreshUi()
+        }
+        pairCard.addView(multiModeBtn, buttonParams(topDp = 8))
+
+        val squadBtns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val swapBtn = tvButton("⇄ Swap P1 ↔ P2", primary = false) {
+            TvServerManager.swapConnectedPlayers()
+            refreshUi()
+        }
+        val newPinBtn = tvButton("↻ New PIN", primary = false) {
+            TvServerManager.regeneratePinAndDropClients()
+            refreshUi()
+        }
+        squadBtns.addView(swapBtn, LinearLayout.LayoutParams(0, dp(40), 1f).apply { rightMargin = dp(6) })
+        squadBtns.addView(newPinBtn, LinearLayout.LayoutParams(0, dp(40), 1f).apply { leftMargin = dp(6) })
+        pairCard.addView(squadBtns, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(6)
         })
 
-        phoneStatusView = TextView(this).apply {
-            textSize = 14f
-            setTextColor(yellow)
-            setPadding(0, dp(12), 0, dp(3))
-        }
-        leftCol.addView(phoneStatusView)
-
-        imeStatusView = TextView(this).apply {
-            textSize = 12f
-            setTextColor(muted)
-            setPadding(0, 0, 0, dp(10))
-        }
-        leftCol.addView(imeStatusView)
-
-        val enableImeBtn = tvButton("1. Enable DuckyPad TV Keyboard", primary = true) {
-            try {
-                startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
-            } catch (_: Exception) {
-                Toast.makeText(this, "Open TV Settings → System → Keyboard to enable DuckyPad Wi-Fi Gamepad.", Toast.LENGTH_LONG).show()
-            }
-        }
-        leftCol.addView(enableImeBtn, buttonParams())
-
-        val pickImeBtn = tvButton("2. Set Active Keyboard (Gamepad IME)", primary = false) {
-            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-            imm?.showInputMethodPicker()
-        }
-        leftCol.addView(pickImeBtn, buttonParams())
-
-        modeToggleButton = tvButton("", primary = false) {
-            TvHostState.tvMenuMode = !TvHostState.tvMenuMode
-            refreshUi()
-        }
-        leftCol.addView(modeToggleButton, buttonParams())
-
-        stickDpadButton = tvButton("", primary = false) {
-            TvHostState.stickToDpad = !TvHostState.stickToDpad
-            refreshUi()
-        }
-        leftCol.addView(stickDpadButton, buttonParams())
-
-        val newPinBtn = tvButton("Generate New Pairing PIN", primary = false) {
-            TvServerManager.regeneratePinAndDropClient()
-            refreshUi()
-        }
-        leftCol.addView(newPinBtn, buttonParams())
-
-        // Right Column: Live Gamepad Tester & Tips
         val rightCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), 0, 0, 0)
+            setPadding(dp(10), 0, 0, 0)
         }
-
         previewView = TvLivePreviewView(this)
         rightCol.addView(previewView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        val tips = TextView(this).apply {
-            text = "How to play on Android TV:\n" +
-                "1) Connect your TV and phone to the same Wi-Fi (Wi-Fi only — no USB tethering).\n" +
-                "2) Enable & select 'DuckyPad Wi-Fi Gamepad' as your TV keyboard.\n" +
-                "3) In the mobile app (or Safari at the TV address above), select '${Build.MODEL ?: "Android TV"}' and enter the 6-digit PIN.\n" +
-                "4) Switch to DuckStation / RetroArch / TV game and map buttons!"
-            textSize = 12f
-            setTextColor(muted)
-            setLineSpacing(dp(2).toFloat(), 1f)
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = boxDrawable(card, 16, Color.rgb(48, 65, 94))
-        }
-        rightCol.addView(tips, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(12)
-        })
-
-        root.addView(leftScroll, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0.95f))
-        root.addView(rightCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.15f))
+        root.addView(leftScroll, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0.94f))
+        root.addView(rightCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.18f))
         setContentView(root)
-        enableImeBtn.requestFocus()
+        primaryDriverBtn.requestFocus()
     }
 
     private fun refreshUi() {
+        val ready = TvHostState.driverReady
+        driverStatusView.text = if (ready) {
+            "●  PLUGGED IN · ${TvHostState.driverMode}"
+        } else {
+            "●  ${TvHostState.driverMode}"
+        }
+        driverStatusView.setTextColor(if (ready) green else coral)
+        driverDetailView.text = TvHostState.driverDetail
+
+        val devs = TvHostState.osRegisteredDevices
+        osDeviceListView.text = if (devs.isEmpty()) {
+            "Android InputManager: No hardware gamepad mounted yet"
+        } else {
+            devs.joinToString("\n")
+        }
+
+        val shizuku = TvDriverBridge.getShizukuStatus(this)
+        primaryDriverBtn.text = when {
+            ready -> "✓ USB Controller Mounted (${if (TvHostState.multiPlayerEnabled) "P1 & P2" else "P1"})"
+            shizuku.running && !shizuku.permissionGranted -> "⚡ Authorize Shizuku USB Driver"
+            shizuku.installed && !shizuku.running -> "⚡ Open Shizuku to Start USB Driver"
+            else -> "⚡ Activate USB Driver (Shizuku / ADB)"
+        }
+        rootDriverBtn.alpha = if (TvDriverBridge.isRootAvailable()) 1f else 0.72f
+
         addressView.text = TvNetworkHelper.buildWifiAddressSummary(47821)
         pinView.text = TvHostState.pin
 
-        if (TvHostState.isPhoneConnected) {
-            phoneStatusView.text = "●  ${TvHostState.connectedClientLabel} connected over Wi-Fi"
-            phoneStatusView.setTextColor(green)
-        } else {
-            phoneStatusView.text = "●  Waiting for mobile controller over Wi-Fi…"
-            phoneStatusView.setTextColor(yellow)
+        val p1 = TvHostState.player1
+        val p2 = TvHostState.player2
+        squadStatusView.text = buildString {
+            append(if (p1.connected) "P1: ● ${p1.label}" else "P1: ○ Open")
+            if (TvHostState.multiPlayerEnabled) {
+                append("\n")
+                append(if (p2.connected) "P2: ● ${p2.label}" else "P2: ○ Open")
+            }
         }
 
-        val imeEnabled = isImeEnabled()
-        val imeSelected = isImeActive()
-        imeStatusView.text = when {
-            imeSelected -> "●  DuckyPad Wi-Fi Gamepad keyboard is ACTIVE"
-            imeEnabled -> "●  Keyboard enabled — tap step 2 above to set it active"
-            else -> "●  Tap step 1 above to enable DuckyPad Wi-Fi Gamepad"
-        }
-        imeStatusView.setTextColor(if (imeSelected) green else muted)
-
-        modeToggleButton.text = if (TvHostState.tvMenuMode) {
-            "Input Mode: TV Remote (A=Select, B=Back)"
+        multiModeBtn.text = if (TvHostState.multiPlayerEnabled) {
+            "Squad Mode: 2-Player Dual USB Pads (P1 + P2)"
         } else {
-            "Input Mode: Gamepad (Button A / B)"
-        }
-        stickDpadButton.text = if (TvHostState.stickToDpad) {
-            "Left Stick → D-Pad Keys: ON"
-        } else {
-            "Left Stick → D-Pad Keys: OFF"
+            "Squad Mode: 1-Player USB Pad (P1)"
         }
 
         previewView.invalidate()
     }
 
-    private fun isImeEnabled(): Boolean {
-        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager ?: return false
-        return imm.enabledInputMethodList.any { it.packageName == packageName }
-    }
-
-    private fun isImeActive(): Boolean {
-        return try {
-            val current = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
-            current?.contains(packageName) == true
-        } catch (_: Exception) {
-            TvHostState.imeReady
+    private fun showSetupGuideDialog() {
+        val ips = TvNetworkHelper.getWifiEndpoints().joinToString(", ") { it.ip }.ifBlank { "<TV_IP>" }
+        val adbCmd = TvDriverBridge.buildAdbStarterCommand(this)
+        val message = buildString {
+            append("DuckyPad TV registers a genuine Linux/Android USB HID Xbox controller (no keyboard/IME hack). Pick either one-time setup method:\n\n")
+            append("OPTION A — Shizuku (Zero PC needed on Android TV 11+):\n")
+            append("1. Install Shizuku on your TV.\n")
+            append("2. Enable Developer Options → Wireless Debugging, pair Shizuku, and start it.\n")
+            append("3. Click 'Authorize Shizuku USB Driver' in DuckyPad TV.\n\n")
+            append("OPTION B — 1-Line ADB Shell (No extra TV app):\n")
+            append("From a computer/phone on the same Wi-Fi, connect to TV ($ips):\n")
+            append("adb connect $ips:5555\n")
+            append("$adbCmd\n\n")
+            append("OPTION C — Rooted TV Box:\n")
+            append("Click 'Try Root (su)' right inside DuckyPad TV.\n\n")
+            append("Once mounted, DuckStation, RetroArch, PPSSPP & Android TV games detect 'DuckyPad USB Gamepad P1/P2' like a physical plugged-in controller!")
         }
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("USB Controller Driver Setup")
+            .setMessage(message)
+            .setPositiveButton("Copy ADB Command") { _, _ ->
+                try {
+                    val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    cm?.setPrimaryClip(ClipData.newPlainText("DuckyPad ADB", adbCmd))
+                    Toast.makeText(this, "ADB command copied to TV clipboard.", Toast.LENGTH_SHORT).show()
+                } catch (_: Exception) {
+                }
+            }
+            .setNegativeButton("Refresh Status") { _, _ ->
+                TvDriverBridge.refreshAuto(this)
+                refreshUi()
+            }
+            .create()
+        dialog.show()
     }
 
     private fun sectionLabel(title: String) = TextView(this).apply {
@@ -284,22 +406,22 @@ class TvMainActivity : Activity() {
             isAllCaps = false
             isFocusable = true
             isFocusableInTouchMode = false
-            textSize = 13f
+            textSize = 12.5f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(8), dp(14), dp(8))
-            setTextColor(if (primary) Color.rgb(24, 30, 44) else brightInk)
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            setTextColor(if (primary) Color.rgb(18, 24, 38) else brightInk)
             background = focusableButtonDrawable(
-                normalColor = if (primary) yellow else Color.rgb(32, 48, 76),
-                focusedColor = if (primary) Color.rgb(255, 232, 130) else Color.rgb(52, 76, 118)
+                normalColor = if (primary) yellow else Color.rgb(28, 44, 74),
+                focusedColor = if (primary) Color.rgb(255, 232, 134) else Color.rgb(46, 72, 118)
             )
             setOnClickListener { onClick() }
         }
 
-    private fun buttonParams() = LinearLayout.LayoutParams(
+    private fun buttonParams(topDp: Int = 6) = LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT,
-        dp(42)
-    ).apply { topMargin = dp(7) }
+        dp(40)
+    ).apply { topMargin = dp(topDp) }
 
     private fun boxDrawable(color: Int, radiusDp: Int, strokeColor: Int) = GradientDrawable().apply {
         setColor(color)
@@ -316,7 +438,7 @@ class TvMainActivity : Activity() {
         val normal = GradientDrawable().apply {
             setColor(normalColor)
             cornerRadius = dp(10).toFloat()
-            setStroke(dp(1), Color.rgb(62, 85, 122))
+            setStroke(dp(1), Color.rgb(58, 82, 122))
         }
         return StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_focused), focused)

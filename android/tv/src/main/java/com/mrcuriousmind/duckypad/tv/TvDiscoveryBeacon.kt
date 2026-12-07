@@ -11,6 +11,7 @@ import kotlin.concurrent.thread
 
 /**
  * Wi-Fi-only UDP LAN discovery responder on port 47822.
+ * Advertises Dual-Player (2P) virtual USB controller availability.
  */
 class TvDiscoveryBeacon(private val servicePort: Int) {
     companion object {
@@ -51,14 +52,15 @@ class TvDiscoveryBeacon(private val servicePort: Int) {
                         }
                         val response = JSONObject()
                             .put("app", "DuckyPad")
-                            .put("version", 2)
+                            .put("version", 3)
                             .put("platform", "tv")
                             .put("name", Build.MODEL ?: "Android TV")
                             .put("port", servicePort)
                             .put("wifiOnly", true)
-                            .put("maxPlayers", 1)
-                            .put("p1Connected", TvHostState.isPhoneConnected)
-                            .put("p2Connected", false)
+                            .put("maxPlayers", if (TvHostState.multiPlayerEnabled) 2 else 1)
+                            .put("p1Connected", TvHostState.player1.connected)
+                            .put("p2Connected", TvHostState.player2.connected)
+                            .put("driverReady", TvHostState.driverReady)
                             .put("addresses", addresses)
                             .toString()
                             .toByteArray(StandardCharsets.UTF_8)

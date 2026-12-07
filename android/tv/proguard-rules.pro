@@ -1,0 +1,4 @@
+-keep class com.mrcuriousmind.duckypad.tv.ITvGamepadDriver** { *; }
+-keep class com.mrcuriousmind.duckypad.tv.TvVirtualPadUserService { *; }
+-keep class com.mrcuriousmind.duckypad.tv.TvDriverDaemon { *; }
+-keep class com.mrcuriousmind.duckypad.tv.NativePadDriver { *; }

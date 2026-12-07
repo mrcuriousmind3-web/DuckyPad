@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tv_app_name">DuckyPad TV</string>
-    <string name="ime_name">DuckyPad Wi-Fi Gamepad</string>
     <color name="duckypad_icon_background">#0b1220</color>
     <style name="TvTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>

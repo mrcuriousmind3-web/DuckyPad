@@ -23,8 +23,24 @@ android {
         applicationId = "com.mrcuriousmind.duckypad.tv"
         minSdk = 23
         targetSdk = 34
-        versionCode = 1
-        versionName = "2.0.0"
+        versionCode = 2
+        versionName = "2.3.0"
+
+        externalNativeBuild {
+            cmake {
+                cFlags("-O2", "-Wall", "-Wextra")
+            }
+        }
+    }
+
+    buildFeatures {
+        aidl = true
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+        }
     }
 
     sourceSets {
@@ -42,6 +58,12 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+}
+
+dependencies {
+    implementation("androidx.annotation:annotation:1.9.1")
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 }
 
 tasks.configureEach {
