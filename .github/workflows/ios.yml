@@ -1,0 +1,65 @@
+name: Build DuckyPad iOS IPA
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build unsigned iOS app
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project DuckyPad.xcodeproj \
+            -scheme DuckyPad \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package IPA for AltStore
+        working-directory: ios
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/DuckyPad.app Payload/
+          zip -r -y ../DuckyPad.ipa Payload
+          ls -lh ../DuckyPad.ipa
+
+      - name: Upload DuckyPad.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DuckyPad-iOS-IPA
+          path: DuckyPad.ipa
+
+      - name: Publish DuckyPad.ipa to latest release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: DuckyPad Latest
+          files: DuckyPad.ipa
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
