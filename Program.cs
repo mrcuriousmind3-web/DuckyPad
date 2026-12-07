@@ -174,10 +174,10 @@ internal sealed class HostForm : Form
 
         var versionBadge = new StatusPillBadge
         {
-            Text = "2P DUAL HOST · v2.2",
+            Text = "2P DUAL HOST · v2.3",
             AccentColor = Color.FromArgb(96, 206, 255),
-            Location = new Point(268, 30),
-            Size = new Size(166, 26),
+            Location = new Point(316, 28),
+            Size = new Size(182, 28),
             Font = new Font("Segoe UI Semibold", 8F, FontStyle.Bold)
         };
         versionBadge.MouseDown += Header_MouseDown;
@@ -249,7 +249,8 @@ internal sealed class HostForm : Form
             Size = new Size(750, 44),
             Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
             Multiline = true,
-            ScrollBars = ScrollBars.Vertical,
+            WordWrap = false,
+            ScrollBars = ScrollBars.None,
             ReadOnly = true,
             BorderStyle = BorderStyle.None,
             BackColor = Color.FromArgb(12, 19, 34),
@@ -371,7 +372,7 @@ internal sealed class HostForm : Form
 
         var modeSelector = new PillSegmentSelector("1P Single", "2P Dual")
         {
-            Location = new Point(604, 384),
+            Location = new Point(588, 384),
             Size = new Size(156, 30),
             SelectedIndex = 1,
             Anchor = AnchorStyles.Top | AnchorStyles.Right
@@ -385,14 +386,14 @@ internal sealed class HostForm : Form
 
         var deadzoneLabel = MakeLabel(
             "Floor:",
-            768, 389, 42, 20, 9F, Color.FromArgb(164, 182, 212));
+            754, 389, 52, 22, 9F, Color.FromArgb(164, 182, 212));
         deadzoneLabel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Controls.Add(deadzoneLabel);
 
         var deadzoneSelector = new PillSegmentSelector("Off", "2%", "5%")
         {
-            Location = new Point(812, 384),
-            Size = new Size(182, 30),
+            Location = new Point(810, 384),
+            Size = new Size(184, 30),
             SelectedIndex = 1,
             Anchor = AnchorStyles.Top | AnchorStyles.Right
         };
@@ -744,6 +745,7 @@ internal sealed class HostForm : Form
         new()
         {
             Text = text,
+            UseMnemonic = false,
             Location = new Point(x, y),
             Size = new Size(width, height),
             BackColor = Color.Transparent,
