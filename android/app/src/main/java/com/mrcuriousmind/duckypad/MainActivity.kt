@@ -128,6 +128,7 @@ class MainActivity : Activity() {
             )
         }
 
+        // Top Brand Strip
         val topStrip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -151,6 +152,7 @@ class MainActivity : Activity() {
         topStrip.addView(themeTag)
         root.addView(topStrip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
+        // Illustrated Mascot Hero Card
         val heroCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(8), dp(12), dp(14))
@@ -184,6 +186,7 @@ class MainActivity : Activity() {
             }
         )
 
+        // Two Illustrated Quick Studio Action Tiles
         val studioRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -219,6 +222,7 @@ class MainActivity : Activity() {
             }
         )
 
+        // Status / Error Banner (if any)
         if (message != null) {
             val alertBanner = TextView(this).apply {
                 text = "⚠  $message"
@@ -235,6 +239,7 @@ class MainActivity : Activity() {
             )
         }
 
+        // Main Pairing Card
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(16), dp(16), dp(16))
@@ -433,6 +438,7 @@ class MainActivity : Activity() {
             } else false
         }
 
+        // Nearby Auto-Discovered Devices Card + Recent Hosts
         val discoverPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(14), dp(16), dp(14))
@@ -532,18 +538,18 @@ class MainActivity : Activity() {
                         scanStatus.text = "Tap any discovered host below to auto-fill:"
                         for (host in hosts) {
                             val icon = if (host.platform == "tv") "📺" else "🖥️"
-                            val desc = if (host.platform == "tv") {
-                                "Android TV · Wi-Fi only · ${host.ip}:${host.port}"
+                            val slots = buildList<String> {
+                                if (host.p1Connected) add("P1")
+                                if (host.p2Connected) add("P2")
+                            }
+                            val slotNote = if (host.maxPlayers > 1) {
+                                if (slots.isEmpty()) "0/2 open" else "${slots.size}/2 (${slots.joinToString("+")})"
                             } else {
-                                val slots = buildList<String> {
-                                    if (host.p1Connected) add("P1")
-                                    if (host.p2Connected) add("P2")
-                                }
-                                val slotNote = if (host.maxPlayers > 1) {
-                                    if (slots.isEmpty()) "0/2 open" else "${slots.size}/2 (${slots.joinToString("+")})"
-                                } else {
-                                    if (host.p1Connected) "1P Busy" else "1P Open"
-                                }
+                                if (host.p1Connected) "1P Busy" else "1P Open"
+                            }
+                            val desc = if (host.platform == "tv") {
+                                "Android TV · Wi-Fi only · $slotNote · ${host.ip}:${host.port}"
+                            } else {
                                 "Windows PC · ${host.label} · $slotNote · ${host.ip}:${host.port}"
                             }
                             val mode = if (host.usb && !host.wifiOnly) "usb" else "wifi"
