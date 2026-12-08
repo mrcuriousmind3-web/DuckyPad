@@ -1,0 +1,32 @@
+workflows:
+  ios-unsigned-ipa:
+    name: DuckyPad iOS Unsigned IPA
+    instance_type: mac_mini_m2
+    scripts:
+      - name: Install XcodeGen
+        script: brew install xcodegen
+      - name: Generate Xcode project
+        script: |
+          cd ios
+          xcodegen generate
+      - name: Build unsigned iOS app
+        script: |
+          cd ios
+          xcodebuild \
+            -project DuckyPad.xcodeproj \
+            -scheme DuckyPad \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+      - name: Package IPA for AltStore
+        script: |
+          cd ios
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/DuckyPad.app Payload/
+          zip -r -y ../DuckyPad.ipa Payload
+    artifacts:
+      - DuckyPad.ipa
